@@ -1,5 +1,5 @@
 import {
-  API,
+  checkDevice,
   checkEvidence,
   encode,
   freshId,
@@ -13,42 +13,9 @@ import { snapshot } from './snapshot.mjs';
 import { verifyBook } from './ledger.mjs';
 import { DEMO_VERSION, demoRosters } from './scene.mjs';
 
-export const connected =
-  typeof location !== 'undefined' && (location.origin === 'https://unnie.best' || location.hostname === 'localhost');
-
-async function api(path, data, signal) {
-  if (!connected) throw Error('서버 기록은 unnie.best의 온라인 추첨기에서 확인할 수 있습니다.');
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  signal?.throwIfAborted();
-  signal?.addEventListener('abort', abort, { once: true });
-  const timeout = setTimeout(abort, 15000);
-  try {
-    const res = await fetch(API + path, {
-      method: data ? 'POST' : 'GET',
-      headers: data ? { 'Content-Type': 'application/json' } : undefined,
-      body: data ? JSON.stringify(data) : undefined,
-      cache: 'no-store',
-      redirect: 'error',
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      signal: controller.signal,
-    });
-    if (!res.headers.get('content-type')?.startsWith('application/json'))
-      throw Error('공식 기록 서버의 응답을 확인할 수 없습니다.');
-    const result = await res.json();
-    if (!res.ok) throw Error(result.error || '기록 서버에 접속하지 못했습니다.');
-    return result;
-  } catch (e) {
-    signal?.throwIfAborted();
-    if (controller.signal.aborted || e instanceof TypeError)
-      throw Error('기록 서버 연결이 끊겼습니다. 같은 요청으로 다시 시도하세요.');
-    throw e;
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener('abort', abort);
-  }
-}
+import { api } from './transport.mjs';
+import { pairBody, codePattern } from './pairing.mjs';
+export { connected } from './transport.mjs';
 
 // A non-extractable browser key names a practice history, not a person. A separate key needs explicit approval to host.
 const pending = new Map();
@@ -92,13 +59,26 @@ function identity(scope) {
     );
   return pending.get(scope);
 }
-export async function presenter(signal) {
-  const { key } = await identity('presenter');
-  const result = await api('device/' + (await keyId(key)), null, signal);
-  return {
-    approved: result.action === 'approve',
-    command: 'cd ~/unnie-game && node scripts/christmas-host.mjs approve ' + key,
-  };
+export async function presenter(signal, kind = 'status', token = freshId()) {
+  const { key, privateKey } = await identity('presenter');
+  const query = { kind, key, token, at: Date.now() };
+  query.signature = await signBody(privateKey, pairBody(query));
+  const result = await api('pair', query, signal);
+  if (result.action === 'approve') {
+    const device = await checkDevice(result.device);
+    if (device.key === key && device.action === 'approve') return { approved: true, action: 'approve' };
+  } else if (result.action === 'none' || result.action === 'closed') return { action: result.action };
+  else if (
+    result.action === 'waiting' &&
+    codePattern.test(result.code) &&
+    Number.isSafeInteger(result.until) &&
+    Number.isSafeInteger(result.now) &&
+    result.until > result.now &&
+    result.until - result.now <= 600000
+  ) {
+    return { ...result, approved: false, expiresAt: performance.now() + (result.until - result.now) };
+  }
+  throw Error('방송 기기 승인 기록을 확인할 수 없습니다.');
 }
 
 export async function officialRequest(ticket, evidence, winner, signal, token = freshId()) {

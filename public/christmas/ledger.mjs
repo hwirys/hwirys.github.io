@@ -75,7 +75,8 @@ export async function verifyBook(log, snapshot, summary, authority) {
     log.entries.length !== log.count
   )
     throw Error('공식 기록의 행사 또는 건수가 일치하지 않습니다.');
-  const used = new Set();
+  const used = new Set(),
+    issued = new Map();
   let book = blankBook(),
     last = 0;
   for (const row of log.entries) {
@@ -89,6 +90,12 @@ export async function verifyBook(log, snapshot, summary, authority) {
     )
       throw Error('공식 요청 이력의 순서 또는 연결 지문이 일치하지 않습니다.');
     await validateRequest(row.device, row.intent, row.at, authority);
+    const permit = row.device.permit?.key;
+    if (permit) {
+      if (issued.has(permit) && issued.get(permit) !== row.device.signature)
+        throw Error('같은 승인 링크로 다른 기기를 등록한 기록이 있습니다.');
+      issued.set(permit, row.device.signature);
+    }
     const status = await classify(book, row.intent, row.at, snapshot, summary);
     if (status !== row.status) throw Error('예약을 다시 계산한 결과와 서버가 기록한 판정이 다릅니다.');
     used.add(row.intent.token);

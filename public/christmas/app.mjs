@@ -566,10 +566,10 @@ async function init() {
     practice: configure,
     files,
     showChain: chain,
-    copy: copyText,
     notice,
   });
   const enter = () => (connected ? official.open(true) : configure());
+  if (connected && location.hash === '#host') enter();
   if (prepared) $('play').title = '집계한 출석 명단 검토';
   $('play').onclick = () => (demo() && !busy() ? enter() : play());
   $('demo').onclick = async () => {

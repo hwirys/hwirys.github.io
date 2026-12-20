@@ -8,6 +8,7 @@ import { scheduleOf } from './sources.mjs';
 import { localTime, koreanTime, downloadPublic } from './public-ui.mjs';
 import { publicTicket } from './timestamp.mjs';
 import { presenter, readOfficial, officialRequest } from './registry-client.mjs';
+import { stationCat } from './village.mjs';
 import { snapshot } from './snapshot.mjs';
 
 const $ = (name) => document.getElementById('book-' + name);
@@ -110,11 +111,12 @@ function drawResults(record, book, end) {
   );
 }
 
-export function officialPanel({ start, practice, files, showChain, copy, notice }) {
+export function officialPanel({ start, practice, files, showChain, notice }) {
   const dialog = document.getElementById('official');
-  let request, timer, host, expected, proof, state, record, access, options;
+  let request, timer, countdown, host, expected, proof, state, record, access, options;
   function stop() {
     clearTimeout(timer);
+    clearInterval(countdown);
     request?.abort();
   }
   function begin() {
@@ -127,17 +129,97 @@ export function officialPanel({ start, practice, files, showChain, copy, notice 
     $('retry').hidden = false;
     explain(e.message, true);
   }
-  function authorization() {
+  const auth = $('auth');
+  stationCat(auth.querySelector('canvas').getContext('2d'), 0, 0);
+  function pairError(message = '') {
+    $('pair-error').hidden = !message;
+    $('pair-error').textContent = message;
+  }
+  function authorization(previous) {
     const { book, summary } = state;
-    $('connect').hidden = access.approved || !$('auth').hidden;
-    if (access.approved) $('auth').hidden = true;
-    $('operator').textContent = access.approved
-      ? '이 브라우저는 방송 기기로 승인됐습니다.'
-      : '방송을 진행하는 기기만 한 번 연결하면 됩니다. 결과를 보는 데는 승인이 필요 없습니다.';
+    const waiting = access.action === 'waiting';
+    const done = book.reveals.length === 3;
+    const closed = access.action === 'closed' || done;
+    auth.hidden = false;
+    auth.dataset.delivery = access.approved ? 'approve' : waiting ? 'waiting' : 'ready';
+    $('connect').hidden = !!access.approved || waiting || closed;
+    $('number').hidden = $('withdraw').hidden = !waiting;
+    $('refresh').hidden = !waiting && !(access.approved && !summary.closed);
+    $('refresh').textContent = waiting ? '지금 확인' : '마감 집계 다시 받기';
+    const title = done
+      ? '세 팀 발표 완료'
+      : access.approved
+        ? '승인 완료!'
+        : closed
+          ? '방송 기기 연결 완료'
+          : waiting
+            ? '승인 대기 중...'
+            : '방송 기기 연결';
+    if ($('pair-title').textContent !== title) $('pair-title').textContent = title;
+    $('operator').textContent = done
+      ? '아래에서 공식 기록을 확인할 수 있어요.'
+      : access.approved
+        ? book.first
+          ? '이 브라우저에서 기존 예약을 이어갈 수 있어요.'
+          : summary.closed
+            ? '이제 추첨 시각을 정해 주세요. 아직 예약 전이에요.'
+            : '출석 마감 후 이 브라우저에서 예약할 수 있어요.'
+        : closed
+          ? '이미 다른 브라우저가 승인됐어요. 이곳에서도 결과를 볼 수 있어요.'
+          : waiting
+            ? '메일을 받은 분께 이 번호를 알려 주세요. 승인되면 화면이 바뀌어요.'
+            : previous === 'waiting'
+              ? '번호가 만료됐어요. 새 번호를 받아 주세요.'
+              : '방송에 쓸 브라우저에서만 요청해 주세요. 시청할 때는 필요 없어요.';
     $('config').hidden = $('warn').hidden = !access.approved || !summary.closed || !!book.first;
-    $('start').hidden = !access.approved || !summary.closed || book.reveals.length === 3;
+    $('start').hidden = !access.approved || !summary.closed || done;
     $('start').textContent = book.first ? '기존 예약으로 이어가기' : '공식 추첨 예약';
-    $('command').textContent = access.command;
+    if (waiting) {
+      $('digits').textContent = access.code.slice(0, 4) + ' ' + access.code.slice(4);
+      const tick = () => {
+        const s = Math.max(0, Math.ceil((access.expiresAt - performance.now()) / 1000));
+        $('remain').textContent = s
+          ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' 남음'
+          : '만료 확인 중';
+      };
+      tick();
+      countdown = setInterval(tick, 500);
+      timer = setTimeout(
+        () => pair('status'),
+        Math.min(3500, Math.max(500, access.expiresAt - performance.now() + 80)),
+      );
+    } else $('digits').textContent = '';
+  }
+  async function pair(kind) {
+    if (!host || !dialog.open || !access) return;
+    const signal = begin();
+    pairError();
+    const previous = access.action;
+    if (kind === 'request') {
+      auth.dataset.delivery = 'sending';
+      $('pair-title').textContent = '승인 요청 중...';
+    }
+    for (const id of ['connect', 'refresh', 'withdraw']) $(id).disabled = true;
+    try {
+      const [next] = await Promise.all([
+        presenter(signal, kind, kind === 'cancel' ? access.nonce : undefined),
+        kind === 'request' ? new Promise((resolve) => setTimeout(resolve, 650)) : null,
+      ]);
+      signal.throwIfAborted();
+      access = next;
+      if (next.approved && previous === 'waiting') return refresh();
+      authorization(kind === 'cancel' ? 'cancel' : previous);
+    } catch (error) {
+      if (signal.aborted) return;
+      authorization();
+      pairError(error.message);
+      if (previous === 'waiting') {
+        clearTimeout(timer);
+        timer = setTimeout(() => pair('status'), 5500);
+      }
+    } finally {
+      if (!signal.aborted) for (const id of ['connect', 'refresh', 'withdraw']) $(id).disabled = false;
+    }
   }
   async function refresh() {
     const signal = begin();
@@ -162,6 +244,8 @@ export function officialPanel({ start, practice, files, showChain, copy, notice 
       if (host) {
         access = await presenter(signal);
         signal.throwIfAborted();
+        for (const id of ['connect', 'refresh', 'withdraw']) $(id).disabled = false;
+        pairError();
         authorization();
       }
       if (book.reveals.length < 3 && !host) timer = setTimeout(refresh, book.first ? 9000 : 20000);
@@ -182,7 +266,7 @@ export function officialPanel({ start, practice, files, showChain, copy, notice 
     $('operator').textContent = '';
     $('rounds').replaceChildren();
     $('log').open = false;
-    $('copy').textContent = '승인 명령 복사';
+    pairError();
     $('other').textContent = code ? '이 코드를 다른 기록으로 검증' : '다른 기록 검증';
     explain('출석 집계와 전체 예약 이력을 확인하고 있습니다.');
     dialog.showModal();
@@ -190,13 +274,10 @@ export function officialPanel({ start, practice, files, showChain, copy, notice 
     refresh();
   }
   dialog.addEventListener('close', stop);
-  $('retry').onclick = $('refresh').onclick = refresh;
-  $('copy').onclick = () => copy('book-command', 'book-copy');
-  $('connect').onclick = () => {
-    $('auth').hidden = false;
-    $('connect').hidden = true;
-    $('refresh').scrollIntoView({ block: 'nearest' });
-  };
+  $('retry').onclick = refresh;
+  $('refresh').onclick = () => (access?.approved ? location.reload() : pair('status'));
+  $('connect').onclick = () => pair('request');
+  $('withdraw').onclick = () => pair('cancel');
   $('try').onclick = () => {
     dialog.close();
     practice();

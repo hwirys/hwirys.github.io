@@ -186,36 +186,41 @@
       </details>
       <p id="book-progress" class="feedback" role="status"></p>
       <div id="book-body" hidden>
-        <h3>출석 집계</h3>
-        <p class="hint" id="book-counts"></p>
-        <div id="book-totals"></div>
-        <h3>예약 이력</h3>
-        <p id="book-summary"></p>
-        <p id="book-status" class="hint"></p>
-        <div id="book-rounds"></div>
-        <details id="book-log">
-          <summary>접수 시각과 서명 기록</summary>
-          <div id="book-lines"></div>
-          <button type="button" id="book-export" class="bordered">공식 기록 저장</button>
-        </details>
-        <div id="book-downloads" hidden>
-          <button type="button" id="book-calc" class="bordered">계산 과정</button>
-          <button type="button" id="book-save" class="bordered">검증 파일 저장</button>
-          <button type="button" id="book-archive" class="bordered">오프라인 검산본 저장</button>
-        </div>
         <div id="book-host" hidden>
-          <p class="hint" id="book-operator"></p>
-          <div id="book-auth" hidden>
-            <p class="hint">
-              방송용 컴퓨터에서만 연결하세요. 아래 명령을 진행자 계정의 터미널에서 실행하면 이 브라우저가 승인됩니다.
-            </p>
-            <code id="book-command"></code>
-            <div class="two">
-              <button type="button" id="book-copy" class="bordered">승인 명령 복사</button>
-              <button type="button" id="book-refresh" class="bordered">승인 확인</button>
+          <div id="book-auth" class="pair-panel" data-delivery="ready" hidden>
+            <div class="pair-top">
+              <div class="delivery" aria-hidden="true">
+                <canvas class="delivery-cat" width="36" height="30"></canvas>
+                <svg class="delivery-mail" viewBox="0 0 19 14" shape-rendering="crispEdges">
+                  <path fill="#101d36" d="M0 0h19v14H0z" />
+                  <path fill="#fff3d6" d="M1 1h17v12H1z" />
+                  <path fill="none" stroke="#bc783c" d="M1 2l8.5 7L18 2M1 12l5-5m12 5-5-5" />
+                  <path fill="#cc3340" d="M7 6h5v4H7z" />
+                </svg>
+                <svg class="delivery-heart" viewBox="0 0 13 12" shape-rendering="crispEdges">
+                  <path
+                    fill="#d52a3c"
+                    d="M2 1h3v1h1v1h1V2h1V1h3v1h2v4h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8H2V7H1V6H0V2h2z"
+                  />
+                  <path fill="#fff3d6" d="M2 3h2v1H3v1H2z" />
+                </svg>
+              </div>
+              <div>
+                <strong id="book-pair-title" role="status" aria-live="polite">방송 기기 연결</strong>
+                <p class="hint" id="book-operator"></p>
+              </div>
+            </div>
+            <div id="book-number" hidden>
+              <strong id="book-digits" aria-label="승인 번호"></strong>
+              <span id="book-remain" role="timer"></span>
+            </div>
+            <p id="book-pair-error" class="hint error" role="alert" hidden></p>
+            <button type="button" id="book-connect" class="primary" hidden>승인 요청</button>
+            <div class="pair-links">
+              <button type="button" id="book-refresh" hidden>지금 확인</button>
+              <button type="button" id="book-withdraw" hidden>요청 취소</button>
             </div>
           </div>
-          <button type="button" id="book-connect" class="bordered">방송 기기 연결</button>
           <div id="book-config" hidden>
             <label
               >첫 drand 회차
@@ -243,6 +248,23 @@
             공식 예약은 한 번만 가능합니다. 확정 후 명단이나 회차를 바꿀 수 없습니다.
           </p>
           <button type="button" id="book-start" class="primary" hidden>공식 추첨 예약</button>
+        </div>
+        <h3>출석 집계</h3>
+        <p class="hint" id="book-counts"></p>
+        <div id="book-totals"></div>
+        <h3>예약 이력</h3>
+        <p id="book-summary"></p>
+        <p id="book-status" class="hint"></p>
+        <div id="book-rounds"></div>
+        <details id="book-log">
+          <summary>접수 시각과 서명 기록</summary>
+          <div id="book-lines"></div>
+          <button type="button" id="book-export" class="bordered">공식 기록 저장</button>
+        </details>
+        <div id="book-downloads" hidden>
+          <button type="button" id="book-calc" class="bordered">계산 과정</button>
+          <button type="button" id="book-save" class="bordered">검증 파일 저장</button>
+          <button type="button" id="book-archive" class="bordered">오프라인 검산본 저장</button>
         </div>
       </div>
       <button id="book-retry" type="button" class="bordered" hidden>공식 기록 다시 받기</button>

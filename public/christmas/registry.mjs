@@ -41,10 +41,36 @@ export const fields = (data, keys) =>
   !Array.isArray(data) &&
   Object.keys(data).sort().join(',') === keys.split(' ').sort().join(',');
 
-export const deviceBody = ({ key, action, at }) => [EVENT, 'device', key, action, at];
-export async function checkDevice(auth, authority = AUTHORITY) {
+export const permitBody = ({ key, issued, until }) => [EVENT, 'pair-once-v1', key, issued, until];
+export async function checkPermit(permit, authority = AUTHORITY) {
   if (
-    !fields(auth, 'key action at signature') ||
+    !fields(permit, 'key issued until signature') ||
+    !validKey(permit.key) ||
+    !Number.isSafeInteger(permit.issued) ||
+    !Number.isSafeInteger(permit.until) ||
+    permit.issued < 1 ||
+    permit.until <= permit.issued ||
+    permit.until - permit.issued > 14 * 86400000 ||
+    !(await checkSignature(authority, permitBody(permit), permit.signature))
+  ) {
+    throw Error('방송 기기 한 대를 승인할 수 있는 서명이 아닙니다.');
+  }
+  return permit;
+}
+export const deviceBody = ({ key, action, at, permit, nonce }) =>
+  permit
+    ? [EVENT, 'paired-device-v1', key, action, at, nonce, permitBody(permit), permit.signature]
+    : [EVENT, 'device', key, action, at];
+export async function checkDevice(auth, authority = AUTHORITY) {
+  // Historical entries remain verifiable after the one-use invitation itself has expired.
+  if (auth?.permit) {
+    const permit = await checkPermit(auth.permit, authority);
+    if (auth.action !== 'approve' || !validToken(auth.nonce) || auth.at < permit.issued || auth.at >= permit.until)
+      throw Error('기기 승인 범위 또는 시각이 다릅니다.');
+    authority = permit.key;
+  }
+  if (
+    !fields(auth, auth?.permit ? 'key action at signature permit nonce' : 'key action at signature') ||
     !validKey(auth.key) ||
     !['approve', 'revoke'].includes(auth.action) ||
     !Number.isSafeInteger(auth.at) ||
