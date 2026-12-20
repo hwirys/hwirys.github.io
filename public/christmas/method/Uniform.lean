@@ -891,4 +891,40 @@ theorem noSeedFunction {bits n : Nat} (sizes : n = 100 ∨ n = 37 ∨ n = 101) (
 #print axioms calculatorBallot
 #print axioms noSeedFunction
 
+/-- 누락만 허용한 수집 모형. 순서를 맞춰 얻은 부분열은 길이가 같을 때에만 원본 전부를 포함한다. -/
+theorem noOmissions {α : Type} {seen source : List α} (part : seen.Sublist source) :
+    seen.length = source.length ↔ seen = source := by
+  exact ⟨part.eq_of_length, fun h => congrArg List.length h⟩
+
+inductive RowBound : List Nat → List Nat → Prop where
+  | nil : RowBound [] []
+  | cons {a b : Nat} {xs ys : List Nat} : a ≤ b → RowBound xs ys → RowBound (a :: xs) (b :: ys)
+
+/-- 게시판의 각 행에서 수집 수가 표시 수를 넘지 않으면 전체 합계의 일치는 행별 일치를 뜻한다. -/
+theorem rowsComplete {seen shown : List Nat} (bounds : RowBound seen shown)
+    (same : seen.sum = shown.sum) : seen = shown := by
+  have le : ∀ {xs ys : List Nat}, RowBound xs ys → xs.sum ≤ ys.sum := by
+    intro xs ys h
+    induction h with
+    | nil => exact Nat.le_refl _
+    | cons head _ ih => simp only [List.sum_cons]; omega
+  induction bounds with
+  | nil => rfl
+  | cons head tail ih =>
+    have rest := le tail
+    simp only [List.sum_cons] at same
+    simp only [List.cons.injEq]
+    exact ⟨by omega, ih (by omega)⟩
+
+/-- 대조 대상 중 한 항목의 관측값이 바뀌면 전체 관측값 목록의 비교도 실패한다. -/
+theorem differentObservation {α β : Type} {checks : List α} {saved current : α → β}
+    {key : α} (covered : key ∈ checks) (change : saved key ≠ current key) :
+    checks.map saved ≠ checks.map current := by
+  intro same
+  exact change (List.map_inj_left.mp same key covered)
+
+#print axioms noOmissions
+#print axioms rowsComplete
+#print axioms differentObservation
+
 end Christmas

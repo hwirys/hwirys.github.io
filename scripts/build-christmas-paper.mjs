@@ -41,6 +41,8 @@ const assets = [
   'Uniform.lean',
   'report.tex',
   'report.pdf',
+  'deployment-example.json',
+  'capture-example.json',
   '../team-example.csv',
   '../dual-example.json',
   '../sources-example.json',
@@ -180,6 +182,7 @@ const html =
 <aside>
 <h2 id="evidence">부록 B. 증명과 재현 자료</h2>
 <ul class="tools"><li><a href="./report.pdf">논문 PDF</a></li><li><a href="./report.tex" download>LaTeX 원문</a></li>
+<li><a href="../independent.zip" download>독립 검증본</a></li>
 <li><a href="./Uniform.lean" download>Lean 증명</a></li><li><a href="./lean-check.json">검사 기록</a></li></ul>
 <details class="integrity-status">
           <summary data-publication>공개 파일 검증 준비 중</summary>
@@ -190,6 +193,7 @@ const html =
 <h3>자동 검산 결과</h3>
 <p id="calc" role="status">저장된 명단과 공개 서명을 확인하고 있습니다.</p>
 <button type="button" id="archive-example" hidden>이 실험의 오프라인 검산본 저장</button>
+<p id="comparison" class="note"></p>
 <p id="proof-state" class="note"></p><p id="remote" class="note"></p>
 <details><summary>검산 내역과 Lean 코드 전문</summary>
 <p class="note" id="detail"></p><pre id="checks"></pre><pre id="source"></pre></details>
@@ -200,7 +204,9 @@ const html =
 <h3>공개 실험 파일</h3>
 <ul class="tools"><li><a href="../team-example.csv">명단</a></li><li><a href="../dual-example.json">시각 증명</a></li>
 <li><a href="../sources-example.json">NIST와 drand 서명</a></li><li><a href="../mixed-example.json">결과</a></li>
-<li><a href="../verify.py" download>Python 검증기</a></li></ul>
+<li><a href="../verify.py" download>Python 검증기</a></li>
+<li><a href="./capture-example.json" download>마감 전 댓글 수집 기록</a></li>
+<li><a href="./deployment-example.json" download>제6판과 제7판 배포 기록</a></li></ul>
 </aside></main>
 <footer><a href="../#official">공식 기록 자동 검증</a><a href="../#example">예시의 공 번호 보기</a></footer>
 </body></html>

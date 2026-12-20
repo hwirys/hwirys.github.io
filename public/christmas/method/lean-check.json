@@ -37,12 +37,17 @@
     "'Christmas.sameBallot' depends on axioms: [propext]",
     "'Christmas.noFixedSeed' depends on axioms: [propext, Quot.sound]",
     "'Christmas.calculatorBallot' depends on axioms: [propext]",
-    "'Christmas.noSeedFunction' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    "'Christmas.noSeedFunction' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.noOmissions' does not depend on any axioms",
+    "'Christmas.rowsComplete' depends on axioms: [propext, Quot.sound]",
+    "'Christmas.differentObservation' depends on axioms: [propext, Quot.sound]"
   ],
   "hashes": {
-    "Uniform.lean": "53ac452857115a3a90afd5ce7a84ec2794f9b652ca625a8f796c01acb349a0c7",
-    "report.tex": "3c29027c8c81a691c70c1e873819a0913c6d6c77ad051152c02b091f0601a81d",
-    "report.pdf": "df25359bec2baf72a92b9b9e7a089bbf00d2cfb457386b09ee52fccf51a34af2",
+    "Uniform.lean": "a404a0f1febf96f7cb436217c4c4ecd1ec8178cd00c496640a5371cc21c1a74a",
+    "report.tex": "2f9363d8a718375dd31cc866e4e4dae0af984c733b309aab35af99a1df74e48e",
+    "report.pdf": "9ec3ee088a699061742a10b87a234295aa70d609947b1eebd8a440a0c1602e5e",
+    "deployment-example.json": "d58a2dbaa4aaec0e806b15db834b07f8161512c7ad247e27a9849cf63cc9b918",
+    "capture-example.json": "be899c7c75da1db0c367716af5e45d8d8f42e9a08395022239bf9551f176a44a",
     "../team-example.csv": "c09fcbfb65403d5a67cd4208f7216620c6ced862fee5c0e1f28b54df5dffd220",
     "../dual-example.json": "0148a8fc42ec0027701cf8ef1653640a1496e2059be272b3300fd30a394059a6",
     "../sources-example.json": "33fb670dbdea27d6cf7164a1a759fcdf1b0e619c850f4cee7d31d28385d78a9e",

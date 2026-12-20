@@ -43,7 +43,14 @@
   이때는 목록에 없던 파일의 추가와 최신 반영 시각까지 확인할 수 없습니다.
 - [GitHub 검증 이력](https://github.com/hwirys/hwirys.github.io/commits/christmas-audit/)은 홈페이지와 분리한 브랜치입니다.
   별도 실행용 검증기는 이 브랜치의 `node scripts/check-christmas-release.mjs`입니다. Node.js 22 이상을 사용합니다.
-  서버와 검사 화면 전체를 동시에 교체하면 같은 사이트의 표시만으로는 알아낼 수 없습니다.
+  제6판부터 [별도 기록](https://github.com/hwirys/hwirys.github.io/tree/christmas-receipts)에
+  GitHub 반영과 Cloudflare 배포 시각, 배포 서버 코드와 재빌드 파일을 대조한 결과를 서명해 보관합니다.
+  각 요청에 방송 기기가 서명한 서버 버전과 실제 관측 기록을 대조합니다.
+- [독립 검증본](https://github.com/hwirys/hwirys.github.io/raw/christmas-audit/public/christmas/independent.zip)은
+  압축을 풀고 HTML을 열면 자동으로 검사합니다. 인터넷 연결이 필요합니다. 사이트에서 받은 파일을 실행하지 않으므로
+  사이트 검사 화면이 교체되어도 보관한 검증본으로 차이를 찾을 수 있습니다.
+- 글별로 목록의 댓글 수, 본문에 표시된 수, 수집한 수를 비교했습니다. 마감 전 수집본은 미리 시각 증명을 받았습니다.
+  첫 관측 전에 사라진 댓글과 관측 시점 사이에 기록을 남기지 않은 실행은 수집 자료의 범위 밖입니다.
 
 ## 확률
 

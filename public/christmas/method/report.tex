@@ -26,7 +26,7 @@ Uniformity and Reproducibility in Weighted Draws with Public Randomness\par
 {\small unnie.best\qquad 쿠로네 언니의 크리스마스 추첨\qquad 2026년 12월 20일}
 \end{center}
 \minor{초록}
-이 연구의 목적은 유한 길이의 난수를 사용하여 출석 횟수에 비례하는 당첨 확률을 정확히 구현할 때 필요한 최소 거절 수를 구하는 데 있다. 분석 대상은 세 팀의 출석 기록이다. 출석 한 건에 공 하나를 배정하고, 팀마다 공 한 개를 뽑도록 설계하였다. 추첨에 사용할 두 공개 난수원의 회차는 명단과 함께 사전에 고정하였다.
+이 연구의 목적은 유한 길이의 난수를 사용하여 출석 횟수에 비례하는 당첨 확률을 정확히 구현할 때 필요한 최소 거절 수를 구하는 데 있다. 분석 대상은 세 팀의 출석 기록이다. 출석 한 건에 공 하나를 배정하고, 팀마다 공 한 개를 뽑도록 설계하였다. 공식 예약 때 두 공개 난수원의 회차와 명단이 함께 확정된다.
 
 한쪽 입력과 과거 이력이 주어졌을 때 다른 쪽의 160비트 값이 균등하다고 가정하였다. 공이 $N$개일 때, 한 번의 입력으로 모든 공에 같은 확률을 부여하는 결정론적 함수는 적어도 $2^{160}\bmod N$개의 입력을 거절해야 한다. 본 추첨의 배정 함수는 이 하한을 달성하였다. 분석한 세 팀의 공 수 100, 37, 101에 대한 최소 거절 수는 각각 76, 9, 87이었다. Lean 4로 이 하한과 재시도 후의 작성자별 확률, 첫 채택 위치의 유일성을 증명하였다. 별도 공개 실험에서 JavaScript와 Python으로 복원한 세 번호와 결과 지문은 모두 일치하였다.
 
@@ -179,22 +179,42 @@ Lean 4.19.0의 표준 라이브러리에서 전단사를 구성하여 유한 집
 
 공식 예약은 첫 NIST 예정 시각보다 적어도 15초 앞서 서버에 도착해야 한다. 승인된 기기가 제출한 유효 요청 중 처음 한 건이 명단과 세 회차를 고정한다. Lean의 \id{firstEligible}은 요청의 순서와 유효성 판정이 주어졌을 때 뒤의 요청이 이 예약을 바꿀 수 없음을 증명한다. 별도의 저장소 시험에서는 두 기기에서 서로 다른 예약을 열두 번 동시에 제출하고 프로세스를 재시작한 뒤에도 한 예약만 남았다.
 
-\minor{6.2. 검증 범위}
-브라우저는 배포 파일의 SHA-256 값과 GitHub의 파일 목록을 서명된 판본별 목록에 대조한다. 외부 시각 증명은 그 목록이 늦어도 발급 시점에 존재했다는 근거다. GitHub 반영 시각은 커밋 작성자가 입력한 날짜 대신 해당 커밋을 가리키는 공개 활동 기록에서 얻는다 [7].
+\minor{6.2. 댓글의 누락과 교체를 구별하는 방법}
+댓글이 한 건 빠져도 그 자리를 다른 댓글이 채우면 총수는 변하지 않는다. 이에 따라 건수와 내용에 서로 다른 검사를 적용하였다. 먼저 게시판 목록에서 읽은 댓글 수를 글별로 적고, 본문에 표시된 수 및 마지막 쪽까지 읽어 얻은 행 수와 비교하였다. 예시 글을 포함한 20편에서 세 수가 각각 일치하였다. 총 242건 중 예시 글의 댓글은 3건이었다. 나머지 239건에서 동일 출석의 중복 사진 한 건을 제외하자 표 1의 합계인 238건이 남았다.
 
-이 대조는 배포된 파일의 차이를 찾는다. 최초 수집에서 빠진 댓글, 서버의 과거 실행 상태, 검사 화면까지 함께 교체한 경우는 이 대조만으로 판별하기 어렵다. 두 공개 난수원의 서명 역시 발행자와 자료의 진위를 확인하는 수단이며 식 (3)의 확률 가정은 별도로 남는다.
+12월 20일 21시 25분과 23시 25분에 게시판을 두 차례 조회하였다. 두 자료를 글과 댓글 번호 순으로 정렬해 작성자 여부, 시각, 본문, 사진 지문을 대조하였다. 756번과 762번 글은 로그인 화면에서 보관한 31건과 11건을 순서대로 사용하고 목록의 건수를 재확인했다. 두 집계의 차이는 0건이었다. 23시 25분 집계의 전체 지문과 글별 건수는 시각 증명을 받아 마감 전에 공개하였다 [6, 8].
+
+Lean으로 두 조건을 확인하였다. \id{noOmissions}에 따르면 원본의 순서를 지킨 부분열과 원본의 길이가 같으면 빠진 행이 없다. \id{rowsComplete}는 어느 글에서도 표시 수보다 많이 수집하지 않았다면 총합의 일치가 글별 건수의 일치를 뜻함을 보인다. 같은 수의 행을 바꿔 넣을 때에는 별도의 내용 대조가 필요하다.
+
+\minor{6.3. 배포본의 식별}
+GitHub는 커밋을 받은 시각을 기록한다 [7]. Cloudflare는 요청을 처리하는 서버에 배포 버전 식별자와 생성 시각을 제공한다 [9]. 두 자료를 연결하기 위해 배포 후 관리 API에서 실행 파일을 내려받아 같은 소스를 같은 도구로 다시 빌드한 파일과 바이트 단위로 비교하였다. 제6판은 692,942바이트, 제7판은 703,706바이트였고 두 판 모두 각자의 재빌드 결과와 전부 일치하였다.
+
+제7판은 12월 20일 23시 28분 49초에 GitHub에 반영되었고 10초 뒤 Cloudflare에 배포되었다. 당시 공식 예약은 0건이었다. 배포 버전, 실행 파일, 명단과 공식 기록의 지문을 묶어 서명하고 외부 시각 증명과 함께 공개하였다 [8].
+
+\newpage
+\minor{6.4. 독립 검증과 변경 검출 실험}
+방송 기기는 예약과 발표 요청에 서버 버전을 포함해 서명한다. 검증기는 이 값과 배포 기록을 비교하고, 각 요청의 접수 순서에 따라 첫 예약과 발표를 복원한다.
+
+\keyval{제7판 서버 코드의 SHA-256}{9ab4031a44567647135d686331be5563672b2a4f63f2627a288338edae54cd08}
+
+대조에 쓰는 코드와 공개키를 별도 파일에 보관하고 이 파일을 사이트 밖에서 실행하였다. 제7판의 배포 파일 92개를 읽어 모두 일치함을 확인한 후, 시험 브라우저에 전달되는 검사 모듈 \id{integrity.mjs}의 내용을 바꾸었다. 독립 검증본은 교체된 코드를 실행하지 않고 해당 파일명을 경고에 표시하였다.
+
+\id{differentObservation}은 대조 목록에 든 한 항목의 관측값이 다르면 전체 비교도 실패함을 증명한다. 이로써 게시판에 집계된 댓글의 수집 누락, 보관된 배포본과 다른 서버 버전, 검사 화면의 교체를 각각 대조로 식별할 수 있다. 첫 관측 전 삭제와 관측 사이에 기록을 남기지 않은 실행은 분석 대상에 포함되지 않는다.
 
 \parthead{7. 결론}
-균등한 160비트 정수 하나로 번호를 정하는 방식들 가운데 K6는 확률 오차 0을 달성하며, 정확한 방식 중 거절 수가 가장 적다. 같은 입력과 명단으로 결과가 나온 경우 첫 채택 위치와 번호는 각각 하나뿐이다. 이 최적성은 정수의 배정 규칙에 관한 것이다. 다른 규칙도 같은 하한을 달성할 수 있으며, 이 결과로 서로 다른 PRNG의 품질이나 실행 속도에 순위를 매길 수는 없다.
+균등한 160비트 정수 하나로 번호를 정하는 방식들 가운데 K6는 확률 오차 0을 달성하며, 정확한 방식 중 거절 수가 가장 적다. 같은 입력과 명단으로 결과가 나온 경우 첫 채택 위치와 번호는 각각 하나뿐이다. 이 최적성은 정수의 배정 규칙에 관한 것이다. 이 결과는 난수 생성기 자체의 품질이나 속도 순위를 뜻하지 않는다.
 
 \minor{참고문헌}
-\refitem{https://arxiv.org/pdf/1805.10941}{[1] Lemire, D. (2019). Fast Random Integer Generation in an Interval. ACM TOMACS, 29(1), 3.}
+\refitem{https://arxiv.org/pdf/1805.10941}{[1] Lemire, D. (2019). Fast Random Integer Generation in an Interval. ACM TOMACS 29, 3.}
 \refitem{https://nvlpubs.nist.gov/nistpubs/ir/2019/NIST.IR.8213-draft.pdf}{[2] NIST (2019). A Reference for Randomness Beacons. Draft NISTIR 8213.}
 \refitem{https://docs.drand.love/docs/specification/}{[3] drand. Protocol Specification. Unchained randomness and signature verification.}
 \refitem{https://csrc.nist.gov/pubs/sp/800/90/a/r1/final}{[4] NIST (2015). Deterministic Random Bit Generators. SP 800-90A Rev. 1.}
 \refitem{https://tc39.es/ecma262/multipage/ecmascript-data-types-and-values.html}{[5] Ecma International. ECMAScript Language Specification. Section 6.1.6, Numeric Types.}
 \refitem{https://www.rfc-editor.org/rfc/rfc3161}{[6] Adams, C. et al. (2001). Time-Stamp Protocol. RFC 3161.}
 \refitem{https://docs.github.com/en/rest/repos/repos\#list-repository-activities}{[7] GitHub. REST API, List repository activities.}
+
+\refitem{https://github.com/hwirys/hwirys.github.io/tree/christmas-receipts}{[8] 쿠로네 언니의 크리스마스 추첨 (2026). 게시판 수집 시각과 서버 배포 관측 기록.}
+\refitem{https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/}{[9] Cloudflare. Workers, Version metadata binding.}
 
 \newpage
 \parthead{부록 A. 재현을 위한 정수 연산과 증명}
@@ -222,7 +242,7 @@ r=P\bmod N,\quad (10^d r+v)\bmod N=(10^d P+v)\bmod N.
 $N\,10^d\le 10^8$이고 $v<10^d$이면 중간값도 $10^8$ 미만이다. 첫 팀의 계산은 1에서 시작한다. 다음 네 자리 3364를 붙인 13364에서 $17\times 786$을 빼면 2다. 끝까지 같은 계산을 하면 최종 나머지도 2가 되어 3번 공을 얻는다. \id{calculatorBallot}은 이 절차와 식 (5)의 일치를 보인다.
 
 \minor{A.4. 증명 자료}
-검사 대상 정리 36개의 공리 의존성은 표준 논리의 \id{propext}, \id{Classical.choice}, \id{Quot.sound} 안에 있다. 미완성 증명이나 별도의 가정 공리를 추가하지 않았다.
+검사 대상 정리 39개의 공리 의존성은 표준 논리의 \id{propext}, \id{Classical.choice}, \id{Quot.sound} 안에 있다. 미완성 증명이나 별도의 가정 공리를 추가하지 않았다.
 
 \refitem{https://unnie.best/christmas/method/}{검사 기록 및 실험 원본. unnie.best/christmas/method/}
 \refitem{https://unnie.best/christmas/method/Uniform.lean}{Lean 4 증명 전문. unnie.best/christmas/method/Uniform.lean}

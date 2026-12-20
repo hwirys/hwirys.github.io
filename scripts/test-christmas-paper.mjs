@@ -1,3 +1,6 @@
+import { checkCapture } from '../public/christmas/coverage.mjs';
+import { checkHistory } from '../public/christmas/publication.mjs';
+import { verifyMeasurements, compareExecution } from '../public/christmas/deployment.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -29,7 +32,11 @@ test('published files match their Lean inspection and LaTeX source', async () =>
   }
   assert.match(check.version, /version 4\.19\.0/);
   const headings = Array.from(lean.matchAll(/^#print axioms (\w+)$/gm), (m) => m[1]);
-  assert.equal(headings.length, 36);
+  assert.equal(headings.length, 39);
+  for (const term of ['noOmissions', 'rowsComplete', 'differentObservation']) {
+    assert.ok(headings.includes(term));
+    assert.ok(tex.includes(term) && html.includes(term));
+  }
   assert.ok(tex.includes('정리 ' + headings.length + '개의 공리'));
   for (const name of ['noSeedFunction', 'replayUnique', 'calculatorBallot', 'sameBallot', 'optimalAmongFunctions']) {
     assert.ok(headings.includes(name), name);
@@ -160,5 +167,59 @@ test('changing sources, time, order, roster, or a claim fails closed', async () 
     const f = structuredClone(record);
     change(f);
     await assert.rejects(audit(f, watchCode(record), record.proof));
+  }
+});
+test('paper section 6 detects a deleted row, padded count, substituted comment root and false timestamp', async () => {
+  const before = await example('method/capture');
+  const report = await checkCapture(before);
+  assert.deepEqual([report.posts, report.total, report.example, report.images], [19, 242, 3, 239]);
+  for (const change of [
+    (a) => a.rows.pop(),
+    (a) => a.rows[0][3]--,
+    (a) => a.rows[1][1]++,
+    (a) => (a.root = 'x'.repeat(43)),
+    (a) => a.at++,
+    (a) => (a.stamp += 'A'),
+  ]) {
+    const altered = structuredClone(before);
+    change(altered);
+    await assert.rejects(checkCapture(altered));
+  }
+});
+test('replay the external deployment observations and detect a different running version, release or journal', async () => {
+  const records = await example('method/deployment');
+  const trail = await checkHistory(JSON.parse(await file('publication.json')).slice(0, 7));
+  const series = await verifyMeasurements(records, trail);
+  const last = series.at(-1);
+  assert.ok(tex.includes(last.bundle));
+  assert.deepEqual(
+    series.map((m) => m.bytes),
+    [692942, 703706],
+  );
+  const version = { id: last.id, timestamp: new Date(last.created).toISOString() };
+  const summary = { id: last.evidence };
+  const log = { count: 0, entries: [] };
+  assert.equal(compareExecution(series, version, summary, log).edition, 7);
+  assert.throws(() => compareExecution(series, { ...version, id: series[0].id }, summary, log));
+  assert.throws(() => compareExecution(series, version, { id: 'a'.repeat(64) }, log));
+  const recorded = [{ ...last, count: 1, head: 'a'.repeat(64) }];
+  assert.throws(() => compareExecution(recorded, version, summary, log));
+  assert.throws(() => compareExecution(recorded, version, summary, { count: 1, entries: [{ hash: 'b'.repeat(64) }] }));
+  const first = { hash: 'a'.repeat(64), at: last.deployed + 1000, intent: { version: version.id } };
+  assert.equal(compareExecution(recorded, version, summary, { count: 1, entries: [first] }).id, last.id);
+  first.intent.version = series[0].id;
+  assert.throws(() => compareExecution(recorded, version, summary, { count: 1, entries: [first] }));
+  for (const change of [
+    (r) => r.reverse(),
+    (r) => r.pop(),
+    (r) => r[0].body.bytes++,
+    (r) => r[1].body.pushed++,
+    (r) => (r[1].body.id = r[0].body.id),
+    (r) => (r[1].body.bundle = 'c'.repeat(64)),
+    (r) => (r[1].stamp = r[0].stamp),
+  ]) {
+    const altered = structuredClone(records);
+    change(altered);
+    await assert.rejects(verifyMeasurements(altered, trail));
   }
 });

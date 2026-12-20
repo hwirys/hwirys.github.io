@@ -1,3 +1,4 @@
+import { checkCoverage } from './coverage.mjs';
 import { AUTHORITY } from './authority.mjs';
 import { EVENT } from './attendance.mjs';
 import { sha256 } from './legacy.mjs';
@@ -80,18 +81,23 @@ export async function checkDevice(auth, authority = AUTHORITY) {
   return auth;
 }
 
-// A roster signature only covers the projection. Raw comment text, dates, URLs and image digests stay private.
-export const evidenceBody = ({ asOf, entries, classes, counts }) => [
+// The second format also binds the pre-close commitment and the counts collected from each post.
+const beforeHash = '70e37144561b40a36d67eb12ec9d98af48b1eeb41f13b3e632402141be9e3c9b';
+export const evidenceBody = ({ asOf, entries, classes, counts, coverage }) => [
   EVENT,
-  'attendance-v1',
+  coverage ? 'attendance-v2' : 'attendance-v1',
   asOf,
   entries,
   classes,
   counts,
+  ...(coverage ? [coverage] : []),
 ];
 export async function checkEvidence(data, authority = AUTHORITY) {
   if (
-    !fields(data, 'asOf entries classes counts signature') ||
+    !fields(
+      data,
+      data?.coverage ? 'asOf entries classes counts signature coverage' : 'asOf entries classes counts signature',
+    ) ||
     !Number.isSafeInteger(data.asOf) ||
     !Array.isArray(data.entries) ||
     !Array.isArray(data.classes) ||
@@ -150,7 +156,14 @@ export async function checkEvidence(data, authority = AUTHORITY) {
     members[team - 1]++;
   }
   if (teamTotals.some((v, i) => !v || v !== total[i])) throw Error('팀별 출석과 공의 수가 다릅니다.');
+  let coverage;
+  if (data.coverage) {
+    coverage = await checkCoverage(data, CLOSE);
+    if ((await digestBody(data.coverage[0])) !== beforeHash)
+      throw Error('마감 전에 공개한 게시판 대조 기록이 다릅니다.');
+  }
   return {
+    coverage,
     members,
     total,
     unique,
@@ -163,9 +176,9 @@ export async function checkEvidence(data, authority = AUTHORITY) {
     id: await digestBody(evidenceBody(data)),
   };
 }
-export const intentBody = ({ key, token, action, at, evidence, code, stamp, rank, proof }) => [
+export const intentBody = ({ key, token, action, at, evidence, code, stamp, rank, proof, version }) => [
   EVENT,
-  'official-v1',
+  version ? 'official-v2' : 'official-v1',
   key,
   token,
   action,
@@ -175,10 +188,16 @@ export const intentBody = ({ key, token, action, at, evidence, code, stamp, rank
   stamp,
   rank,
   proof,
+  ...(version ? [version] : []),
 ];
 export async function checkIntent(intent) {
   if (
-    !fields(intent, 'key token action at evidence code stamp rank proof signature') ||
+    !fields(
+      intent,
+      'key token action at evidence code stamp rank proof signature' + (intent?.version ? ' version' : ''),
+    ) ||
+    (intent.version !== undefined &&
+      (typeof intent.version !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(intent.version))) ||
     !validKey(intent.key) ||
     !validToken(intent.token) ||
     !Number.isSafeInteger(intent.at) ||

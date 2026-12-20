@@ -1,3 +1,6 @@
+import { checkCapture } from '../coverage.mjs';
+import { checkHistory } from '../publication.mjs';
+import { verifyMeasurements } from '../deployment.mjs';
 import { TEAM_NAMES } from '../teams.mjs';
 import { renderCalculation } from '../calculation.mjs';
 import { saveArchive } from '../archive-ui.mjs';
@@ -63,10 +66,21 @@ async function calculate() {
       if (!name.endsWith('.pdf')) files[name] = decode(value);
     }),
   );
+  const before = await checkCapture(JSON.parse(files['capture-example.json']));
+  const releases = await checkHistory(JSON.parse(decode(await bytes('../publication.json'))));
+  const compared = await verifyMeasurements(JSON.parse(files['deployment-example.json']), releases.slice(0, 7));
+  const seventh = compared.at(-1);
+  check(before.total === 242 && before.example === 3 && before.images === 239, '마감 전 수집 내역');
+  check(seventh.bytes === 703706 && files['report.tex'].includes(seventh.bundle), '제7판 서버 코드');
+  $('comparison').textContent =
+    '제6절 검산 결과. 게시판에 표시된 ' +
+    before.total +
+    '건과 글별 수집 수가 일치합니다. ' +
+    '제6판과 제7판의 서버 관측 서명, 시각 증명과 논문에 기재된 코드 지문이 일치합니다.';
   const source = files['Uniform.lean'];
   const names = [...source.matchAll(/^#print axioms (\w+)$/gm)].map((m) => m[1]);
   check(
-    names.length === 36 &&
+    names.length === 39 &&
       checks.length === names.length &&
       ['noSeedFunction', 'replayUnique', 'calculatorBallot', 'sameBallot'].every((name) => names.includes(name)) &&
       checks.every((line, i) => line.startsWith("'Christmas." + names[i] + "' ") && !line.includes('sorryAx')),

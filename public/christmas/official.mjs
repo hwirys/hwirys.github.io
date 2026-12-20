@@ -33,7 +33,7 @@ function explain(message, failed = false) {
   $('progress').textContent = message;
   $('progress').classList.toggle('error', failed);
 }
-function describe({ book, summary: s, log, pinned }) {
+function describe({ book, summary: s, log, pinned, observed }) {
   $('counts').textContent =
     localTime(s.asOf) +
     (s.closed ? ' 마감 집계. ' : ' 중간 집계. ') +
@@ -47,6 +47,61 @@ function describe({ book, summary: s, log, pinned }) {
     '날짜와 방송을 사진 등으로 보완한 출석 ' +
     s.extra +
     '건을 포함합니다.';
+  const audit = $('outside');
+  audit.replaceChildren();
+  if (s.coverage) {
+    const { before, after, equal } = s.coverage;
+    const late = after.other + after.late;
+    audit.append(
+      item(
+        'p',
+        '게시판 ' +
+          after.total +
+          '건, 글별 수집 ' +
+          after.total +
+          '건 일치. 예시 글 ' +
+          after.example +
+          '건' +
+          (late ? ', 출석 조건 밖 ' + late + '건' : '') +
+          ' 제외.',
+      ),
+    );
+    audit.append(
+      item(
+        'p',
+        localTime(before.seen) +
+          '에 기록한 ' +
+          before.total +
+          '건과 ' +
+          localTime(after.seen) +
+          '에 기록한 ' +
+          after.total +
+          '건의 ' +
+          (equal ? '전체 지문 일치.' : '전체 지문에 차이가 있습니다.'),
+      ),
+    );
+  }
+  if (observed) {
+    audit.append(
+      item(
+        'p',
+        '제' +
+          observed.edition +
+          '판의 GitHub 반영과 Cloudflare 배포 기록 일치. 서버 코드 ' +
+          observed.bytes.toLocaleString('ko-KR') +
+          '바이트를 대조했습니다.',
+      ),
+    );
+    $('server-status').textContent = '댓글과 서버 배포 기록 대조 결과';
+    audit.append(
+      item('p', 'GitHub 반영　' + localTime(observed.pushed)),
+      item('p', 'Cloudflare 배포　' + localTime(observed.deployed)),
+      item('p', '서버 관측 시각 증명　' + localTime(observed.issued)),
+      item('h3', '서버 코드 SHA-256'),
+      item('code', observed.bundle),
+    );
+  }
+  $('crosscheck').hidden = !audit.childElementCount;
   $('totals').replaceChildren(
     ...TEAM_NAMES.map((name, i) => {
       const line = item('div', '');
@@ -265,7 +320,7 @@ export function officialPanel({ start, practice, files, showChain, notice }) {
     for (const id of ['body', 'auth', 'start', 'downloads', 'config', 'warn', 'connect']) $(id).hidden = true;
     $('operator').textContent = '';
     $('rounds').replaceChildren();
-    $('log').open = false;
+    $('log').open = $('crosscheck').open = false;
     pairError();
     $('other').textContent = code ? '이 코드를 다른 기록으로 검증' : '다른 기록 검증';
     explain('출석 집계와 전체 예약 이력을 확인하고 있습니다.');

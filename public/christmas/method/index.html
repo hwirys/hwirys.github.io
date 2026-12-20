@@ -17,7 +17,7 @@
 <p class="english" lang="en">Uniformity and Reproducibility in Weighted Draws with Public Randomness</p>
 <p class="byline">unnie.best　쿠로네 언니의 크리스마스 추첨　2026년 12월 20일</p>
 <h3>초록</h3>
-<p>이 연구의 목적은 유한 길이의 난수를 사용하여 출석 횟수에 비례하는 당첨 확률을 정확히 구현할 때 필요한 최소 거절 수를 구하는 데 있다. 분석 대상은 세 팀의 출석 기록이다. 출석 한 건에 공 하나를 배정하고, 팀마다 공 한 개를 뽑도록 설계하였다. 추첨에 사용할 두 공개 난수원의 회차는 명단과 함께 사전에 고정하였다.</p>
+<p>이 연구의 목적은 유한 길이의 난수를 사용하여 출석 횟수에 비례하는 당첨 확률을 정확히 구현할 때 필요한 최소 거절 수를 구하는 데 있다. 분석 대상은 세 팀의 출석 기록이다. 출석 한 건에 공 하나를 배정하고, 팀마다 공 한 개를 뽑도록 설계하였다. 공식 예약 때 두 공개 난수원의 회차와 명단이 함께 확정된다.</p>
 <p>한쪽 입력과 과거 이력이 주어졌을 때 다른 쪽의 160비트 값이 균등하다고 가정하였다. 공이 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span>개일 때, 한 번의 입력으로 모든 공에 같은 확률을 부여하는 결정론적 함수는 적어도 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>160</mn></msup><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><mi>N</mi></mrow><annotation encoding="application/x-tex">2^{160}\bmod N</annotation></semantics></math></span>개의 입력을 거절해야 한다. 본 추첨의 배정 함수는 이 하한을 달성하였다. 분석한 세 팀의 공 수 100, 37, 101에 대한 최소 거절 수는 각각 76, 9, 87이었다. Lean 4로 이 하한과 재시도 후의 작성자별 확률, 첫 채택 위치의 유일성을 증명하였다. 별도 공개 실험에서 JavaScript와 Python으로 복원한 세 번호와 결과 지문은 모두 일치하였다.</p>
 <h3>주제어</h3>
 <p>가중 추첨, 거절 표집, 공개 난수, 재현성, 형식 검증</p>
@@ -81,19 +81,30 @@
 <h3>6.1. 사전 선택과 사후 변경</h3>
 <p>당첨 확률이 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span>인 두 번의 독립 추첨에서 진행자가 결과를 선택할 수 있다면, 선호하는 사람이 한 번 이상 당첨될 확률은 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">1-(1-p)^2</annotation></semantics></math></span>이다. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.06</mn></mrow><annotation encoding="application/x-tex">p=0.06</annotation></semantics></math></span>일 때 이는 0.1164다. 같은 결과를 재현할 수 있다는 사실만으로 진행자의 선택 가능성을 해소하기 어렵다.</p>
 <p>공식 예약은 첫 NIST 예정 시각보다 적어도 15초 앞서 서버에 도착해야 한다. 승인된 기기가 제출한 유효 요청 중 처음 한 건이 명단과 세 회차를 고정한다. Lean의 <code>firstEligible</code>은 요청의 순서와 유효성 판정이 주어졌을 때 뒤의 요청이 이 예약을 바꿀 수 없음을 증명한다. 별도의 저장소 시험에서는 두 기기에서 서로 다른 예약을 열두 번 동시에 제출하고 프로세스를 재시작한 뒤에도 한 예약만 남았다.</p>
-<h3>6.2. 검증 범위</h3>
-<p>브라우저는 배포 파일의 SHA-256 값과 GitHub의 파일 목록을 서명된 판본별 목록에 대조한다. 외부 시각 증명은 그 목록이 늦어도 발급 시점에 존재했다는 근거다. GitHub 반영 시각은 커밋 작성자가 입력한 날짜 대신 해당 커밋을 가리키는 공개 활동 기록에서 얻는다 [7].</p>
-<p>이 대조는 배포된 파일의 차이를 찾는다. 최초 수집에서 빠진 댓글, 서버의 과거 실행 상태, 검사 화면까지 함께 교체한 경우는 이 대조만으로 판별하기 어렵다. 두 공개 난수원의 서명 역시 발행자와 자료의 진위를 확인하는 수단이며 식 (3)의 확률 가정은 별도로 남는다.</p>
+<h3>6.2. 댓글의 누락과 교체를 구별하는 방법</h3>
+<p>댓글이 한 건 빠져도 그 자리를 다른 댓글이 채우면 총수는 변하지 않는다. 이에 따라 건수와 내용에 서로 다른 검사를 적용하였다. 먼저 게시판 목록에서 읽은 댓글 수를 글별로 적고, 본문에 표시된 수 및 마지막 쪽까지 읽어 얻은 행 수와 비교하였다. 예시 글을 포함한 20편에서 세 수가 각각 일치하였다. 총 242건 중 예시 글의 댓글은 3건이었다. 나머지 239건에서 동일 출석의 중복 사진 한 건을 제외하자 표 1의 합계인 238건이 남았다.</p>
+<p>12월 20일 21시 25분과 23시 25분에 게시판을 두 차례 조회하였다. 두 자료를 글과 댓글 번호 순으로 정렬해 작성자 여부, 시각, 본문, 사진 지문을 대조하였다. 756번과 762번 글은 로그인 화면에서 보관한 31건과 11건을 순서대로 사용하고 목록의 건수를 재확인했다. 두 집계의 차이는 0건이었다. 23시 25분 집계의 전체 지문과 글별 건수는 시각 증명을 받아 마감 전에 공개하였다 [6, 8].</p>
+<p>Lean으로 두 조건을 확인하였다. <code>noOmissions</code>에 따르면 원본의 순서를 지킨 부분열과 원본의 길이가 같으면 빠진 행이 없다. <code>rowsComplete</code>는 어느 글에서도 표시 수보다 많이 수집하지 않았다면 총합의 일치가 글별 건수의 일치를 뜻함을 보인다. 같은 수의 행을 바꿔 넣을 때에는 별도의 내용 대조가 필요하다.</p>
+<h3>6.3. 배포본의 식별</h3>
+<p>GitHub는 커밋을 받은 시각을 기록한다 [7]. Cloudflare는 요청을 처리하는 서버에 배포 버전 식별자와 생성 시각을 제공한다 [9]. 두 자료를 연결하기 위해 배포 후 관리 API에서 실행 파일을 내려받아 같은 소스를 같은 도구로 다시 빌드한 파일과 바이트 단위로 비교하였다. 제6판은 692,942바이트, 제7판은 703,706바이트였고 두 판 모두 각자의 재빌드 결과와 전부 일치하였다.</p>
+<p>제7판은 12월 20일 23시 28분 49초에 GitHub에 반영되었고 10초 뒤 Cloudflare에 배포되었다. 당시 공식 예약은 0건이었다. 배포 버전, 실행 파일, 명단과 공식 기록의 지문을 묶어 서명하고 외부 시각 증명과 함께 공개하였다 [8].</p>
+<h3>6.4. 독립 검증과 변경 검출 실험</h3>
+<p>방송 기기는 예약과 발표 요청에 서버 버전을 포함해 서명한다. 검증기는 이 값과 배포 기록을 비교하고, 각 요청의 접수 순서에 따라 첫 예약과 발표를 복원한다.</p>
+<p class="record"><span>제7판 서버 코드의 SHA-256</span><code>9ab4031a44567647135d686331be5563672b2a4f63f2627a288338edae54cd08</code></p>
+<p>대조에 쓰는 코드와 공개키를 별도 파일에 보관하고 이 파일을 사이트 밖에서 실행하였다. 제7판의 배포 파일 92개를 읽어 모두 일치함을 확인한 후, 시험 브라우저에 전달되는 검사 모듈 <code>integrity.mjs</code>의 내용을 바꾸었다. 독립 검증본은 교체된 코드를 실행하지 않고 해당 파일명을 경고에 표시하였다.</p>
+<p><code>differentObservation</code>은 대조 목록에 든 한 항목의 관측값이 다르면 전체 비교도 실패함을 증명한다. 이로써 게시판에 집계된 댓글의 수집 누락, 보관된 배포본과 다른 서버 버전, 검사 화면의 교체를 각각 대조로 식별할 수 있다. 첫 관측 전 삭제와 관측 사이에 기록을 남기지 않은 실행은 분석 대상에 포함되지 않는다.</p>
 <h2 id="conclusion">7. 결론</h2>
-<p>균등한 160비트 정수 하나로 번호를 정하는 방식들 가운데 K6는 확률 오차 0을 달성하며, 정확한 방식 중 거절 수가 가장 적다. 같은 입력과 명단으로 결과가 나온 경우 첫 채택 위치와 번호는 각각 하나뿐이다. 이 최적성은 정수의 배정 규칙에 관한 것이다. 다른 규칙도 같은 하한을 달성할 수 있으며, 이 결과로 서로 다른 PRNG의 품질이나 실행 속도에 순위를 매길 수는 없다.</p>
+<p>균등한 160비트 정수 하나로 번호를 정하는 방식들 가운데 K6는 확률 오차 0을 달성하며, 정확한 방식 중 거절 수가 가장 적다. 같은 입력과 명단으로 결과가 나온 경우 첫 채택 위치와 번호는 각각 하나뿐이다. 이 최적성은 정수의 배정 규칙에 관한 것이다. 이 결과는 난수 생성기 자체의 품질이나 속도 순위를 뜻하지 않는다.</p>
 <h3>참고문헌</h3>
-<p class="note"><a href="https://arxiv.org/pdf/1805.10941">[1] Lemire, D. (2019). Fast Random Integer Generation in an Interval. ACM TOMACS, 29(1), 3.</a></p>
+<p class="note"><a href="https://arxiv.org/pdf/1805.10941">[1] Lemire, D. (2019). Fast Random Integer Generation in an Interval. ACM TOMACS 29, 3.</a></p>
 <p class="note"><a href="https://nvlpubs.nist.gov/nistpubs/ir/2019/NIST.IR.8213-draft.pdf">[2] NIST (2019). A Reference for Randomness Beacons. Draft NISTIR 8213.</a></p>
 <p class="note"><a href="https://docs.drand.love/docs/specification/">[3] drand. Protocol Specification. Unchained randomness and signature verification.</a></p>
 <p class="note"><a href="https://csrc.nist.gov/pubs/sp/800/90/a/r1/final">[4] NIST (2015). Deterministic Random Bit Generators. SP 800-90A Rev. 1.</a></p>
 <p class="note"><a href="https://tc39.es/ecma262/multipage/ecmascript-data-types-and-values.html">[5] Ecma International. ECMAScript Language Specification. Section 6.1.6, Numeric Types.</a></p>
 <p class="note"><a href="https://www.rfc-editor.org/rfc/rfc3161">[6] Adams, C. et al. (2001). Time-Stamp Protocol. RFC 3161.</a></p>
 <p class="note"><a href="https://docs.github.com/en/rest/repos/repos#list-repository-activities">[7] GitHub. REST API, List repository activities.</a></p>
+<p class="note"><a href="https://github.com/hwirys/hwirys.github.io/tree/christmas-receipts">[8] 쿠로네 언니의 크리스마스 추첨 (2026). 게시판 수집 시각과 서버 배포 관측 기록.</a></p>
+<p class="note"><a href="https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/">[9] Cloudflare. Workers, Version metadata binding.</a></p>
 <h2 id="appendix">부록 A. 재현을 위한 정수 연산과 증명</h2>
 <h3>A.1. 첫 채택 위치의 유일성</h3>
 <p>각 회차의 서명과 일정을 확인한 뒤 식 (5)의 출력들을 순서대로 적은 열을 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span>라 하자. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false">(</mo><mi>V</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">R(V)</annotation></semantics></math></span>는 첫 유효 번호에서 멈추는 재귀 함수다. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span>번의 거절을 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="normal">⊥</mi><mi>i</mi></msup></mrow><annotation encoding="application/x-tex">\bot^i</annotation></semantics></math></span>로 나타내고, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span>를 남은 열이라 하면 다음이 성립한다.</p>
@@ -107,13 +118,14 @@
 <figure id="eq10"><div class="equation"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>r</mi><mo>=</mo><mi>P</mi><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><mi>N</mi><mo separator="true">,</mo><mspace width="1em"/><mo stretchy="false">(</mo><msup><mn>10</mn><mi>d</mi></msup><mi>r</mi><mo>+</mo><mi>v</mi><mo stretchy="false">)</mo><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><mi>N</mi><mo>=</mo><mo stretchy="false">(</mo><msup><mn>10</mn><mi>d</mi></msup><mi>P</mi><mo>+</mo><mi>v</mi><mo stretchy="false">)</mo><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><mi>N</mi><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">r=P\bmod N,\quad (10^d r+v)\bmod N=(10^d P+v)\bmod N.</annotation></semantics></math></span></div><figcaption><details><summary>식 (10) LaTeX와 관련 Lean 정리</summary><pre>r=P\bmod N,\quad (10^d r+v)\bmod N=(10^d P+v)\bmod N.</pre><pre>theorem calculatorExact (n : Nat) (blocks : List Block) (p : Nat) :&#10;    blocks.foldl (divideStep n) (p % n) = blocks.foldl appendDigits p % n := by&#10;  induction blocks generalizing p with&#10;  | nil =&gt; rfl&#10;  | cons b bs ih =&gt; rw [List.foldl_cons, List.foldl_cons, divisionStep, ih]</pre></details></figcaption></figure>
 <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mtext> </mtext><msup><mn>10</mn><mi>d</mi></msup><mo>≤</mo><msup><mn>10</mn><mn>8</mn></msup></mrow><annotation encoding="application/x-tex">N\,10^d\le 10^8</annotation></semantics></math></span>이고 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>&lt;</mo><msup><mn>10</mn><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">v&lt;10^d</annotation></semantics></math></span>이면 중간값도 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>10</mn><mn>8</mn></msup></mrow><annotation encoding="application/x-tex">10^8</annotation></semantics></math></span> 미만이다. 첫 팀의 계산은 1에서 시작한다. 다음 네 자리 3364를 붙인 13364에서 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>17</mn><mo>×</mo><mn>786</mn></mrow><annotation encoding="application/x-tex">17\times 786</annotation></semantics></math></span>을 빼면 2다. 끝까지 같은 계산을 하면 최종 나머지도 2가 되어 3번 공을 얻는다. <code>calculatorBallot</code>은 이 절차와 식 (5)의 일치를 보인다.</p>
 <h3>A.4. 증명 자료</h3>
-<p>검사 대상 정리 36개의 공리 의존성은 표준 논리의 <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code> 안에 있다. 미완성 증명이나 별도의 가정 공리를 추가하지 않았다.</p>
+<p>검사 대상 정리 39개의 공리 의존성은 표준 논리의 <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code> 안에 있다. 미완성 증명이나 별도의 가정 공리를 추가하지 않았다.</p>
 <p class="note"><a href="https://unnie.best/christmas/method/">검사 기록 및 실험 원본. unnie.best/christmas/method/</a></p>
 <p class="note"><a href="https://unnie.best/christmas/method/Uniform.lean">Lean 4 증명 전문. unnie.best/christmas/method/Uniform.lean</a></p>
 </article>
 <aside>
 <h2 id="evidence">부록 B. 증명과 재현 자료</h2>
 <ul class="tools"><li><a href="./report.pdf">논문 PDF</a></li><li><a href="./report.tex" download>LaTeX 원문</a></li>
+<li><a href="../independent.zip" download>독립 검증본</a></li>
 <li><a href="./Uniform.lean" download>Lean 증명</a></li><li><a href="./lean-check.json">검사 기록</a></li></ul>
 <details class="integrity-status">
           <summary data-publication>공개 파일 검증 준비 중</summary>
@@ -124,6 +136,7 @@
 <h3>자동 검산 결과</h3>
 <p id="calc" role="status">저장된 명단과 공개 서명을 확인하고 있습니다.</p>
 <button type="button" id="archive-example" hidden>이 실험의 오프라인 검산본 저장</button>
+<p id="comparison" class="note"></p>
 <p id="proof-state" class="note"></p><p id="remote" class="note"></p>
 <details><summary>검산 내역과 Lean 코드 전문</summary>
 <p class="note" id="detail"></p><pre id="checks"></pre><pre id="source"></pre></details>
@@ -134,7 +147,9 @@
 <h3>공개 실험 파일</h3>
 <ul class="tools"><li><a href="../team-example.csv">명단</a></li><li><a href="../dual-example.json">시각 증명</a></li>
 <li><a href="../sources-example.json">NIST와 drand 서명</a></li><li><a href="../mixed-example.json">결과</a></li>
-<li><a href="../verify.py" download>Python 검증기</a></li></ul>
+<li><a href="../verify.py" download>Python 검증기</a></li>
+<li><a href="./capture-example.json" download>마감 전 댓글 수집 기록</a></li>
+<li><a href="./deployment-example.json" download>제6판과 제7판 배포 기록</a></li></ul>
 </aside></main>
 <footer><a href="../#official">공식 기록 자동 검증</a><a href="../#example">예시의 공 번호 보기</a></footer>
 </body></html>

@@ -72,6 +72,8 @@ export default {
       if (!['device', 'official', 'demo', 'pair'].includes(path)) return fail('등록되지 않은 경로입니다.', 404);
       try {
         payload = await readJson(req);
+        if (path === 'official' && env.CF_VERSION_METADATA?.id && payload?.version !== env.CF_VERSION_METADATA.id)
+          return fail('방송 기기가 확인한 서버 버전이 바뀌었습니다. 다시 확인하세요.', 409);
         if (path === 'demo') box = 'demo:' + (await practiceRequest(payload));
       } catch {
         return fail('서명 또는 요청 형식을 확인해 주세요.');

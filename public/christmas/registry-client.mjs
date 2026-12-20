@@ -13,6 +13,7 @@ import { snapshot } from './snapshot.mjs';
 import { verifyBook } from './ledger.mjs';
 import { DEMO_VERSION, demoRosters } from './scene.mjs';
 
+import { serverCheck } from './server-check.mjs';
 import { api } from './transport.mjs';
 import { pairBody, codePattern } from './pairing.mjs';
 export { connected } from './transport.mjs';
@@ -83,7 +84,11 @@ export async function presenter(signal, kind = 'status', token = freshId()) {
 
 export async function officialRequest(ticket, evidence, winner, signal, token = freshId()) {
   const { key, privateKey } = await identity('presenter');
+  const verified = await readOfficial(signal);
+  if (verified.summary.id !== evidence) throw Error('현재 출석 집계가 달라졌습니다.');
+  const version = verified.observed?.id ?? (await api('evidence', null, signal)).version?.id;
   const intent = {
+    ...(version ? { version } : {}),
     key,
     token,
     at: Date.now(),
@@ -138,7 +143,9 @@ export async function readOfficial(signal) {
   const [log, summary] = await Promise.all([readHistory(signal), checkEvidence(snapshot)]);
   const book = await verifyBook(log, snapshot, summary);
   signal?.throwIfAborted();
-  return { log, summary, book, pinned: retainAnchor(log) };
+  const observed = await serverCheck(log, summary, signal);
+  signal?.throwIfAborted();
+  return { log, summary, book, observed, pinned: retainAnchor(log) };
 }
 
 export function practiceSource() {
