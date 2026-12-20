@@ -3,6 +3,11 @@ import {
   checkHistory,
   compareSite,
   compareTree,
+  archivePath,
+  checkPushes,
+  fingerprintFile,
+  gitAPI,
+  gitActivity,
   repository,
   branch,
   treeURL,
@@ -30,27 +35,55 @@ async function get(url, site = false) {
   return response.arrayBuffer();
 }
 
-async function githubVersion(body, file) {
-  const tree = await compareTree(read(await get(treeURL + '&edition=' + body.edition)), body, file);
-  // A Git timestamp is written by the committer. Only display a push event which names the actual GitHub head.
-  const api = 'https://api.github.com/repos/' + repository;
+async function newerPublication(listing, current) {
+  // During a rollout GitHub receives the new, signed edition before the site. Check its complete tree first.
+  const id = listing.tree?.find((entry) => entry.path === fingerprintFile)?.sha;
+  if (!/^[a-f0-9]{40}$/.test(id)) return false;
+  try {
+    const blob = read(await get(gitAPI + '/git/blobs/' + id));
+    if (blob.encoding !== 'base64' || blob.size > 8000000) return false;
+    const file = Uint8Array.from(atob(blob.content), (c) => c.charCodeAt(0));
+    const next = await checkHistory(read(file));
+    if (next.length <= current.length || next[current.length - 1]?.hash !== current.at(-1).hash) return false;
+    await compareTree(listing, next.at(-1).body, file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function githubVersion(trail, file) {
+  const { body } = trail.at(-1);
+  const listing = read(await get(treeURL + '&edition=' + body.edition));
+  let tree;
+  try {
+    tree = await compareTree(listing, body, file);
+  } catch (err) {
+    if (err instanceof Modification && (await newerPublication(listing, trail)))
+      throw Error('서명된 다음 판을 배포하는 중입니다. 잠시 후 페이지를 새로고침하세요.');
+    throw err;
+  }
+  // The commit author sets the Git timestamp. Only use GitHub's event for the corresponding branch head.
   try {
     const [activity, head] = await Promise.all([
-      get(api + '/activity?ref=' + branch + '&per_page=30&edition=' + body.edition).then(read),
-      get(api + '/commits/' + branch + '?edition=' + body.edition).then(read),
+      get(gitActivity + '&edition=' + body.edition).then(read),
+      get(gitAPI + '/commits/' + branch + '?edition=' + body.edition).then(read),
     ]);
     // With a branch ref GitHub may return its commit ID as the root, or the underlying tree ID.
     if (head.sha !== tree.tree && head.commit.tree.sha !== tree.tree) return tree;
-    const row = activity.find((a) => a.ref === 'refs/heads/' + branch && a.after === head.sha);
-    const at = Date.parse(row?.timestamp ?? row?.pushed_at);
-    if (
-      activity.some(
-        (a) => a.ref === 'refs/heads/' + branch && ['force_push', 'branch_deletion'].includes(a.activity_type),
-      )
-    )
+    const relevant = activity.filter((a) => a.ref === 'refs/heads/' + branch);
+    if (relevant.some((a) => ['force_push', 'branch_deletion'].includes(a.activity_type)))
       throw new Modification('GitHub에서 이력을 덮어쓰거나 삭제한 기록이 있습니다.');
+    const row = relevant.find((a) => a.after === head.sha);
+    if (row) {
+      const at = Date.parse(row.timestamp);
+      if (row.before !== (head.parents[0]?.sha ?? '0'.repeat(40)) || at < trail.at(-1).issued)
+        throw new Modification('GitHub 반영 시각 또는 이전 커밋 불일치');
+      if (Number.isSafeInteger(at)) tree.pushed = at;
+    }
+    tree.activity = relevant;
+    tree.head = head;
     tree.commit = head.sha;
-    if (Number.isSafeInteger(at)) tree.pushed = at;
   } catch (e) {
     if (e instanceof Modification) throw e;
     // The tree check stands independently of the optional activity timestamp.
@@ -115,6 +148,13 @@ export function update(state, message, info = {}) {
           changed.length +
           '개',
       );
+      const event = info.pushes?.find((row) => row.edition === i + 1);
+      if (event) {
+        const source = item('a', 'GitHub 반영 ' + time(event.at) + '　' + event.commit.slice(0, 10));
+        source.href = 'https://github.com/' + repository + '/commit/' + event.commit;
+        source.target = '_blank';
+        source.rel = 'noreferrer';
+      }
       if (i && changed.length) item('small', changed.map((x) => x.replace('public/christmas/', '')).join(', '));
     }
     item('p', '현재 배포 기록 지문');
@@ -172,13 +212,22 @@ export function verifyRelease() {
         if (!trail.some((t) => t.hash === prior)) throw new Modification('기존 공개 이력과의 연결이 끊어졌습니다.');
         throw Error('새로 서명한 버전이 공개되었습니다. 이 탭은 이전 버전입니다.');
       }
-      const githubCheck = body.repository ? githubVersion(body, file) : Promise.resolve(null);
-      const [site, remote] = await Promise.allSettled([compareSite(body, (p) => get(path + p, true)), githubCheck]);
+      let saved;
+      const load = async (name) => {
+        const bytes = await get(path + name, true);
+        if (name === archivePath) saved = bytes;
+        return bytes;
+      };
+      const githubCheck = body.repository ? githubVersion(trail, file) : Promise.resolve(null);
+      const [site, remote] = await Promise.allSettled([compareSite(body, load), githubCheck]);
       for (const res of [site, remote])
         if (res.status === 'rejected' && res.reason instanceof Modification) throw res.reason;
       if (site.status === 'rejected') throw Error('배포 파일 검사 미완료. ' + site.reason.message);
       if (remote.status === 'rejected') throw Error('GitHub 응답을 확인할 수 없습니다. ' + remote.reason.message);
       info.tree = remote.value;
+      if (saved) {
+        info.pushes = checkPushes(read(saved), trail, info.tree?.activity, info.tree?.head);
+      }
       const pinned = remember(trail);
       prior = hash;
       const status = body.repository ? 'match' : 'signed';

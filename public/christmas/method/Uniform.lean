@@ -696,4 +696,199 @@ theorem optimalAmongFunctions {n : Nat} (hn : 0 < n) (f : Word 160 → Option Na
 #print axioms anyExactMethod
 #print axioms optimalAmongFunctions
 
+
+section Trace
+
+/-- 서명 확인과 규격 검사를 끝낸 입력에서 각 시도의 번호 또는 수학적 거절을 계산한다. -/
+def trials (n : Nat) : (ks : List (Word 160)) → Tape ks → List (Option Nat)
+  | [], _ => []
+  | k::ks, (x, xs) => ballot k.val x.val n :: trials n ks xs
+
+def firstNumber : List (Option Nat) → Option Nat
+  | [] => none
+  | none :: vs => firstNumber vs
+  | some t :: _ => some t
+
+theorem runFirst (n : Nat) (ks : List (Word 160)) (xs : Tape ks) :
+    run n ks xs = firstNumber (trials n ks xs) := by
+  induction ks with
+  | nil => rfl
+  | cons k ks ih =>
+    obtain ⟨x, tail⟩ := xs
+    simp only [trials, run, ih]
+    cases ballot k.val x.val n <;> rfl
+
+/-- i는 번호가 나오기 전의 거절 횟수다. 뒤에 자료를 추가해도 앞에서 정해진 번호는 바뀌지 않는다. -/
+theorem readPrefix (i j : Nat) (rest : List (Option Nat)) :
+    firstNumber (List.replicate i none ++ some j :: rest) = some j := by
+  induction i with
+  | zero => rfl
+  | succ i ih => simp only [List.replicate_succ, List.cons_append, firstNumber, ih]
+
+theorem firstWitness (vs : List (Option Nat)) (j : Nat) (h : firstNumber vs = some j) :
+    ∃ i rest, vs = List.replicate i none ++ some j :: rest := by
+  induction vs with
+  | nil => contradiction
+  | cons v vs ih =>
+    cases v with
+    | some t =>
+      have ht : t = j := Option.some.inj h
+      exact ⟨0, vs, by rw [ht]; rfl⟩
+    | none =>
+      obtain ⟨i, rest, eq⟩ := ih h
+      exact ⟨i+1, rest, by rw [List.replicate_succ, List.cons_append, eq]⟩
+
+/-- 재계산이 j를 반환할 필요충분조건이다. 유효 번호보다 앞선 모든 시도의 거절을 요구한다. -/
+theorem replayIff (n : Nat) (ks : List (Word 160)) (xs : Tape ks) (j : Nat) :
+    run n ks xs = some j ↔
+      ∃ i rest, trials n ks xs = List.replicate i none ++ some j :: rest := by
+  rw [runFirst]
+  constructor
+  · exact firstWitness _ j
+  · rintro ⟨i, rest, eq⟩
+    rw [eq, readPrefix]
+
+/-- 같은 기록에 대해 다른 시도 위치나 번호가 정당하다는 증거는 동시에 성립할 수 없다. -/
+theorem replayUnique {i j k t : Nat} {u v : List (Option Nat)}
+    (eq : List.replicate i none ++ some j :: u = List.replicate k none ++ some t :: v) :
+    i = k ∧ j = t ∧ u = v := by
+  induction i generalizing k with
+  | zero => cases k <;> simp_all [List.replicate_succ]
+  | succ i ih =>
+    cases k with
+    | zero => simp [List.replicate_succ] at eq
+    | succ k =>
+      simp only [List.replicate_succ, List.cons_append, List.cons.injEq, true_and] at eq
+      exact ⟨congrArg Nat.succ (ih eq).1, (ih eq).2⟩
+
+end Trace
+
+#print axioms replayIff
+#print axioms replayUnique
+#print axioms readPrefix
+
+section Calculator
+
+/-- 십진수 한 묶음의 자리 수와 숫자. 예를 들어 0031은 (4,31)이다. -/
+abbrev Block := Nat × Nat
+def appendDigits (p : Nat) (b : Block) := p * 10^b.1 + b.2
+def divideStep (n r : Nat) (b : Block) :=
+  let x := appendDigits r b
+  x - n * (x / n)
+
+theorem divisionStep (n p : Nat) (b : Block) :
+    divideStep n (p % n) b = appendDigits p b % n := by
+  simp only [divideStep, appendDigits, ← Nat.mod_eq_sub_mul_div]
+  conv => lhs; rw [← Nat.mod_add_mod, Nat.mod_mul_mod, Nat.mod_add_mod]
+
+/-- 각 묶음에서 몫을 빼고 나머지만 보존하는 계산은 긴 정수 전체의 나머지와 일치한다. -/
+theorem calculatorExact (n : Nat) (blocks : List Block) (p : Nat) :
+    blocks.foldl (divideStep n) (p % n) = blocks.foldl appendDigits p % n := by
+  induction blocks generalizing p with
+  | nil => rfl
+  | cons b bs ih => rw [List.foldl_cons, List.foldl_cons, divisionStep, ih]
+
+/-- 앞 묶음의 나머지가 n보다 작고 n에 다음 묶음의 자릿수를 더해 8자리 이하면 중간값이 10^8 미만이다. -/
+theorem calculatorBound {n r d v : Nat} (rem : r < n) (digits : v < 10^d) (size : n * 10^d ≤ 10^8) :
+    appendDigits r (d,v) < 10^8 := by
+  have h := Nat.mul_le_mul_right (10^d) (Nat.succ_le_of_lt rem)
+  rw [Nat.succ_mul] at h
+  exact Nat.lt_of_lt_of_le (Nat.add_lt_add_left digits _) (Nat.le_trans h size)
+
+end Calculator
+
+#print axioms calculatorExact
+#print axioms calculatorBound
+
+
+section MachineWords
+
+/-- 정수 x를 아래부터 b비트씩 words회 나누고, 잘라 두었던 자릿값을 다시 붙인다. -/
+def unpack (b : Nat) : Nat → Nat → Nat
+  | 0, x => x
+  | words+1, x => x % 2^b + unpack b words (x / 2^b) * 2^b
+
+theorem unpackExact (b words x : Nat) : unpack b words x = x := by
+  induction words generalizing x with
+  | zero => rfl
+  | succ words ih => rw [unpack, ih, joinSlot]
+
+/-- 하위 128비트를 32비트 네 묶음 또는 64비트 두 묶음으로 분리하면 위에는 최대 32비트만 남는다. -/
+theorem highWord (x : Word 160) :
+    x.val / (2^32)^4 < 2^32 ∧ x.val / (2^64)^2 < 2^32 := by
+  constructor
+  · exact (Nat.div_lt_iff_lt_mul (by decide : 0 < (2^32)^4)).mpr x.isLt
+  · exact (Nat.div_lt_iff_lt_mul (by decide : 0 < (2^64)^2)).mpr x.isLt
+
+/-- 양쪽 입력을 정확하게 보존한 경우 번호뿐 아니라 거절 여부까지 일치한다. -/
+theorem sameBallot (a b : Word 160) (n : Nat) :
+    ballot (unpack 32 4 a.val) (unpack 32 4 b.val) n = ballot a.val b.val n ∧
+    ballot (unpack 64 2 a.val) (unpack 64 2 b.val) n = ballot a.val b.val n := by
+  simp only [unpackExact, and_self]
+
+end MachineWords
+
+#print axioms highWord
+#print axioms sameBallot
+
+
+section Seed
+
+/-- 홀수 d > 1은 이진 시드의 가능한 상태 수를 나눌 수 없다. -/
+theorem oddFactor {d : Nat} (odd : d % 2 = 1) (large : 1 < d) (bits : Nat) : ¬ d ∣ 2^bits := by
+  induction bits with
+  | zero =>
+    intro h
+    have h1 := Nat.dvd_one.mp h
+    omega
+  | succ b ih =>
+    rintro ⟨c,hc⟩
+    rw [Nat.pow_succ] at hc
+    have even : c % 2 = 0 := by
+      have h := congrArg (fun x => x % 2) hc
+      simp only [Nat.mul_mod_left, Nat.mul_mod d, odd, Nat.one_mul, Nat.mod_mod] at h
+      exact h.symm
+    obtain ⟨a,ha⟩ := Nat.dvd_of_mod_eq_zero even
+    rw [ha, Nat.mul_comm 2 a, ← Nat.mul_assoc] at hc
+    exact ih ⟨a, Nat.eq_of_mul_eq_mul_right (by decide : 0 < 2) hc⟩
+
+/-- PRNG가 일정한 길이의 균등 시드만 받고 모든 시드에서 번호를 내면 세 표본 크기 모두 등확률이 불가능하다. -/
+theorem noFixedSeed (bits n : Nat) (sizes : n = 100 ∨ n = 37 ∨ n = 101) :
+    ¬ ExactSize (2^bits) n (2^bits) := by
+  intro h
+  have hd := fullDomainRequiresDivisibility bits n h
+  rcases sizes with rfl | rfl | rfl
+  · exact oddFactor (d := 5) (by decide) (by decide) bits (Nat.dvd_trans (by decide) hd)
+  · exact oddFactor (by decide) (by decide) bits hd
+  · exact oddFactor (by decide) (by decide) bits hd
+
+end Seed
+
+#print axioms noFixedSeed
+
+
+/-- 검산기에 주어진 묶음이 실제 XOR 결과를 표현한다면 채택한 공의 번호도 검산기 출력과 정확히 같다. -/
+theorem calculatorBallot (n : Nat) (hn : 0 < n) (a b : Word 160) (blocks : List Block)
+    (digits : blocks.foldl appendDigits 0 = (mix a b).val)
+    (accepted : (mix a b).val < cut 160 n) :
+    ballot a.val b.val n = some (blocks.foldl (divideStep n) 0 + 1) := by
+  have h := calculatorExact n blocks 0
+  rw [Nat.zero_mod, digits] at h
+  rw [implementation a b n hn, if_pos accepted, h]
+
+/-- 시작 시드만으로 끝까지 계산한 절차의 최종 출력을 한 함수로 본다. 내부의 반복 횟수와는 무관하다. -/
+theorem noSeedFunction {bits n : Nat} (sizes : n = 100 ∨ n = 37 ∨ n = 101) (f : Word bits → Fin n) :
+    ¬ ∃ c, ∀ j, j < n → (outcomes (fun x => some (f x).val)).count (some j) = c := by
+  rintro ⟨c, h⟩
+  have all := usedEqual n c _ h
+  have valid : ∀ x ∈ outcomes (fun x => some (f x).val), inside n x = true := by
+    intro x hx
+    obtain ⟨s, _, rfl⟩ := List.mem_map.mp hx
+    exact decide_eq_true (f s).isLt
+  rw [used, List.filter_eq_self.mpr valid, outcomes, List.length_map, List.length_finRange] at all
+  exact noFixedSeed bits n sizes ⟨c, all, Nat.le_refl _⟩
+
+#print axioms calculatorBallot
+#print axioms noSeedFunction
+
 end Christmas

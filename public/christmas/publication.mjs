@@ -127,3 +127,66 @@ export async function compareSite(body, get, lanes = 5) {
   if (missing.length) throw Error(missing.length + '개 파일을 받지 못했습니다.');
   return list.length;
 }
+
+export const archivePath = 'pushes.json';
+export const gitAPI = 'https://api.github.com/repos/' + repository;
+export const gitActivity = gitAPI + '/activity?ref=' + branch + '&per_page=100';
+
+export function pushRecord(event, entry) {
+  const { before, after, timestamp, activity_type, ref } = event;
+  requireMatch(
+    ref === 'refs/heads/' + branch && ['push', 'branch_creation'].includes(activity_type),
+    'GitHub 활동 종류 또는 브랜치',
+  );
+  return {
+    edition: entry.body.edition,
+    hash: entry.hash,
+    commit: after,
+    previous: before,
+    id: event.id,
+    at: Date.parse(timestamp),
+  };
+}
+
+// Each edition can cover the GitHub event of its predecessor, since its own commit does not yet exist at signing.
+export function checkPushes(saved, trail, events = [], head = null) {
+  const editions = trail.slice(0, -1).filter((entry) => entry.body.repository === repository);
+  requireMatch(Array.isArray(saved) && editions.length === saved.length, '이전 판의 GitHub 기록 수');
+  let previous = '0'.repeat(40);
+  const commits = new Set();
+  for (const [i, entry] of editions.entries()) {
+    const row = saved[i];
+    requireMatch(
+      fields(row, 'edition hash commit previous id at') &&
+        row.edition === entry.body.edition &&
+        row.hash === entry.hash &&
+        row.previous === previous &&
+        /^[a-f0-9]{40}$/.test(row.commit) &&
+        row.commit !== previous &&
+        !commits.has(row.commit) &&
+        Number.isSafeInteger(row.id) &&
+        row.id > 0 &&
+        Number.isSafeInteger(row.at) &&
+        row.at >= entry.issued &&
+        row.at <= trail[row.edition].issued,
+      'GitHub 반영 순서 또는 시각',
+    );
+    const event = events.find((item) => item.id === row.id);
+    if (event) {
+      const live = pushRecord(event, entry);
+      requireMatch(
+        Object.keys(live).every((k) => live[k] === row[k]),
+        '저장된 GitHub 활동과 원본 차이',
+      );
+    }
+    previous = row.commit;
+    commits.add(previous);
+  }
+  if (head && saved.length) {
+    requireMatch(
+      head.parents?.length === 1 && head.parents[0].sha === previous && !commits.has(head.sha),
+      '검사한 GitHub 커밋이 직전 판의 커밋에서 이어지지 않습니다.',
+    );
+  }
+  return saved;
+}

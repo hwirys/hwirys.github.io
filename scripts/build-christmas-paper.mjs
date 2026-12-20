@@ -72,7 +72,7 @@ const line = (s) =>
             .replaceAll('--', '–'),
     )
     .join('');
-const ids = ['introduction', 'odds', 'random', 'retry', 'experiment', 'discussion', 'conclusion'];
+const ids = ['introduction', 'odds', 'random', 'retry', 'experiment', 'discussion', 'conclusion', 'appendix'];
 const proofIds = [
   'ownerInterval',
   'xorExactlyOne',
@@ -82,11 +82,14 @@ const proofIds = [
   'weightedRoster',
   'acceptedOrPending',
   'rejectBound',
+  'replayIff',
+  'calculatorExact',
 ];
 let count = 0,
   table = 0;
 const blocks = tex
   .slice(tex.indexOf('\\minor{초록}'))
+  .replaceAll('\\#', '#')
   .replace(/\\newpage|\\end\{document\}/g, '')
   .replace(/\\begin\{equation\}([\s\S]*?)\\end\{equation\}/g, (_, expr) => {
     const eq = expr.trim().replace(/\s+/g, ' ');
@@ -148,7 +151,9 @@ const blocks = tex
     return '<p>' + line(row) + '</p>';
   })
   .join('\n');
-assert.equal(count, 8);
+assert.equal(count, proofIds.length);
+assert.equal(ids.length, 0);
+assert.ok(tex.includes('정리 ' + names.length + '개의 공리'));
 const html =
   `<!doctype html>
 <html lang="ko">
@@ -162,7 +167,7 @@ const html =
 </head>
 <body>
 <div id="integrity-alert" role="alert" hidden></div>
-<nav><a href="../">추첨판</a><a href="#calculate">검증 기록</a><a href="#calculator">계산기</a><a href="./report.pdf">PDF</a></nav>
+<nav><a href="../">추첨판</a><a href="#evidence">검증 기록</a><a href="#calculator">계산기</a><a href="./report.pdf">PDF</a></nav>
 <main><article>
 <h1>공개 난수에 기반한 가중 추첨의 균등성과 재현성</h1>
 <p class="subtitle">유한 입력에서의 최적 거절 규칙과 Lean 4 형식 검증</p>
@@ -173,7 +178,7 @@ const html =
   `
 </article>
 <aside>
-<h2>부록 A. 증명과 재현 자료</h2>
+<h2 id="evidence">부록 B. 증명과 재현 자료</h2>
 <ul class="tools"><li><a href="./report.pdf">논문 PDF</a></li><li><a href="./report.tex" download>LaTeX 원문</a></li>
 <li><a href="./Uniform.lean" download>Lean 증명</a></li><li><a href="./lean-check.json">검사 기록</a></li></ul>
 <details class="integrity-status">
@@ -189,7 +194,7 @@ const html =
 <details><summary>검산 내역과 Lean 코드 전문</summary>
 <p class="note" id="detail"></p><pre id="checks"></pre><pre id="source"></pre></details>
 </section>
-<h2 id="calculator">부록 B. 공 번호의 수치 검산</h2>
+<h2 id="calculator">부록 C. 공 번호의 수치 검산</h2>
 <p>처음 입력부터 나머지를 구하는 과정까지 한 팀씩 표시합니다. 각 식은 당첨자를 다시 계산한 결과에서 만들었습니다.</p>
 <div id="pick-rank"></div><p id="math-summary"></p><div class="calculation" id="manual"></div>
 <h3>공개 실험 파일</h3>

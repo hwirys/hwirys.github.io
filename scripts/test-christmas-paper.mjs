@@ -29,7 +29,14 @@ test('published files match their Lean inspection and LaTeX source', async () =>
   }
   assert.match(check.version, /version 4\.19\.0/);
   const headings = Array.from(lean.matchAll(/^#print axioms (\w+)$/gm), (m) => m[1]);
-  assert.equal(headings.length, 26);
+  assert.equal(headings.length, 36);
+  assert.ok(tex.includes('정리 ' + headings.length + '개의 공리'));
+  for (const name of ['noSeedFunction', 'replayUnique', 'calculatorBallot', 'sameBallot', 'optimalAmongFunctions']) {
+    assert.ok(headings.includes(name), name);
+  }
+  assert.ok(html.includes('repos/repos#list-repository-activities'));
+  assert.ok(html.includes('id="appendix"'));
+  assert.ok(!html.includes('undefined'));
   assert.equal(check.checks.length, headings.length);
   assert.doesNotMatch(lean, /\b(?:sorry|admit|native_decide|axiom|unsafe)\b/);
   for (const [i, title] of headings.entries()) {
@@ -42,10 +49,10 @@ test('published files match their Lean inspection and LaTeX source', async () =>
     });
     assert.deepEqual(log.trim().split('\n'), check.checks);
   }
-  assert.equal(html.split('<figure id=').length - 1, 8);
-  assert.equal(html.split('</figure>').length - 1, 8);
+  assert.equal(html.split('<figure id=').length - 1, 10);
+  assert.equal(html.split('</figure>').length - 1, 10);
   assert.equal(html.split('<math ').length - 1, html.split('</math>').length - 1);
-  assert.equal(tex.split('\\begin{equation}').length - 1, 8);
+  assert.equal(tex.split('\\begin{equation}').length - 1, 10);
   assert.match((await read('method/report.pdf')).subarray(0, 5).toString(), /^%PDF-/);
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
     if (href.startsWith('#')) assert.ok(html.includes('id="' + href.slice(1) + '"'));

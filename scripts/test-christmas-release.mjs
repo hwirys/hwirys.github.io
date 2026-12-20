@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
   checkHistory,
+  branch,
+  checkPushes,
+  prefix,
+  archivePath,
   compareTree,
   compareSite,
   Modification,
@@ -74,6 +78,36 @@ test('compare delivered site bytes and GitHub tree, including the signed manifes
     }),
     (e) => !(e instanceof Modification),
   );
+});
+test('each published commit is linked to the previous fingerprint and GitHub event time', async () => {
+  const trail = await checkHistory(bundle);
+  const log = JSON.parse(await readFile(prefix + archivePath));
+  const head = { sha: 'f'.repeat(40), parents: [{ sha: log.at(-1).commit }] };
+  const events = log.map((row, i) => ({
+    id: row.id,
+    ref: 'refs/heads/' + branch,
+    before: row.previous,
+    after: row.commit,
+    timestamp: new Date(row.at).toISOString(),
+    activity_type: i ? 'push' : 'branch_creation',
+  }));
+  assert.deepEqual(checkPushes(log, trail, events, head), log);
+  assert.deepEqual(checkPushes(log, trail, [], head), log);
+  for (const edit of [
+    (entry) => (entry.hash = '0'.repeat(64)),
+    (entry) => (entry.at = trail[entry.edition].issued + 1),
+    (entry) => (entry.commit = '0'.repeat(40)),
+    (entry) => entry.edition++,
+    (entry) => (entry.previous = 'c'.repeat(40)),
+  ]) {
+    const changed = structuredClone(log);
+    edit(changed.at(-1));
+    assert.throws(() => checkPushes(changed, trail, events, head), Modification);
+  }
+  assert.throws(() => checkPushes(log.slice(1), trail, events, head), Modification);
+  assert.throws(() => checkPushes(log, trail, events, { ...head, parents: [] }), Modification);
+  events[0].timestamp = new Date(log[0].at + 1000).toISOString();
+  assert.throws(() => checkPushes(log, trail, events, head), Modification);
 });
 test('eight digit calculator and independent Python give the same numbers, including leading zero groups', async () => {
   const values = [0n, 100000003n, 123400005n, (1n << 160n) - 1n, (1n << 256n) - 1n];

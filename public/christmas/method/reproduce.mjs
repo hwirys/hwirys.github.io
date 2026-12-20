@@ -66,15 +66,18 @@ async function calculate() {
   const source = files['Uniform.lean'];
   const names = [...source.matchAll(/^#print axioms (\w+)$/gm)].map((m) => m[1]);
   check(
-    names.length === 26 &&
-      checks.length === 26 &&
+    names.length === 36 &&
+      checks.length === names.length &&
+      ['noSeedFunction', 'replayUnique', 'calculatorBallot', 'sameBallot'].every((name) => names.includes(name)) &&
       checks.every((line, i) => line.startsWith("'Christmas." + names[i] + "' ") && !line.includes('sorryAx')),
     'Lean 검사 기록',
   );
   $('source').textContent = source;
   $('checks').textContent = command + '\n' + checks.join('\n');
   $('proof-state').textContent =
-    'Lean 4.19.0으로 발행 전에 검사한 정리 26개. 이 페이지에서 증명 원문, 논문과 실험 파일의 지문이 검사 기록과 일치함을 확인했습니다.';
+    'Lean 4.19.0으로 발행 전에 검사한 정리 ' +
+    names.length +
+    '개. 이 페이지에서 증명 원문, 논문과 실험 파일의 지문이 검사 기록과 일치함을 확인했습니다.';
   const json = (name) => JSON.parse(files['../' + name + '-example.json']);
   const ticket = json('dual'),
     pulses = json('sources'),

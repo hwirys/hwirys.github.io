@@ -87,6 +87,7 @@ h1 {
   margin-top: 0.4rem;
 }
 .subtitle {
+  text-wrap: balance;
   font-size: 1.13rem;
 }
 .english {

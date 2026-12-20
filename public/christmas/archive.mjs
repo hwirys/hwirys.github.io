@@ -1,3 +1,4 @@
+import { longDivision } from './calculation.mjs';
 import { audit, rangesAt } from './live.mjs';
 import { MIXED, watchCode } from './beacon.mjs';
 import { PRACTICE, DEVICE, mixedWord } from './uniform.mjs';
@@ -24,16 +25,33 @@ export function witness(record) {
     if (index < 0 || index !== rows.findIndex((r) => r.start <= w.ball && w.ball <= r.end))
       throw Error('공 번호와 명단의 위치가 다릅니다.');
     const n = weights.reduce((sum, c) => sum + c, 0);
-    const i = parts.length;
+    const i = w.rank;
+    if (!Number.isInteger(i) || i < 1 || i > 3) throw Error('팀 순서가 다릅니다.');
+    let value;
     const number = BigInt(w.ball).toString();
     parts.push('def weights' + i + ' : List Nat := [' + weights.join(',') + ']');
     if (record.algorithm === MIXED) {
       const inputs = [w.pulse, ...(w.pulse.extra ?? [])].map((p) => mixedWord(p, w.rank));
+      value = inputs.at(-1).word;
       const mask = inputs.map((x) => word(x.local));
       const tape = inputs.reduceRight((tail, x) => '(' + word(x.drand) + ', ' + tail + ')', '()');
       parts.push(
         'def masks' + i + ' : List (Word 160) := [' + mask.join(',') + ']',
         'def inputs' + i + ' : Tape masks' + i + ' := ' + tape,
+        'theorem trace' +
+          i +
+          ' : trials ' +
+          n +
+          ' masks' +
+          i +
+          ' inputs' +
+          i +
+          ' = List.replicate ' +
+          (inputs.length - 1) +
+          ' none ++ [some ' +
+          number +
+          '] := by decide',
+        '#print axioms trace' + i,
         'theorem replay' +
           i +
           ' : run weights' +
@@ -47,7 +65,8 @@ export function witness(record) {
           ' := by decide',
       );
     } else {
-      const x = '0x' + BigInt('0x' + w.nonce).toString(16);
+      value = BigInt('0x' + w.nonce);
+      const x = '0x' + value.toString(16);
       parts.push(
         'theorem replay' +
           i +
@@ -64,7 +83,23 @@ export function witness(record) {
           ' := by decide',
       );
     }
+    const blocks = longDivision(value, n).map(({ part }) => '(' + part.length + ',' + Number(part) + ')');
     parts.push(
+      'def digits' + i + ' : List Block := [' + blocks.join(',') + ']',
+      'theorem division' +
+        i +
+        ' : digits' +
+        i +
+        '.foldl appendDigits 0 = ' +
+        value +
+        ' ∧ digits' +
+        i +
+        '.foldl (divideStep ' +
+        n +
+        ') 0 + 1 = ' +
+        number +
+        ' := by decide',
+      '#print axioms division' + i,
       'theorem assigned' +
         i +
         ' : weights' +

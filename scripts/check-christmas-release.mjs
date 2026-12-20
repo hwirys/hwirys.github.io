@@ -3,7 +3,10 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import {
+  archivePath,
   baseURL,
+  checkPushes,
+  prefix,
   checkHistory,
   compareSite,
   compareTree,
@@ -25,6 +28,8 @@ const { body, hash, issued } = chain.at(-1);
 for (const [path, digest, , included] of body.files) {
   if (included) assert.equal(await sum(await fromDisk(path)), digest, path);
 }
+if (body.files.some(([path]) => path === prefix + archivePath))
+  checkPushes(JSON.parse(await fromDisk(prefix + archivePath)), chain);
 console.log('Signed release', body.edition, hash, new Date(issued).toISOString());
 if (!process.argv.includes('--local')) {
   const live = await fetchFile(baseURL + 'publication.json');
