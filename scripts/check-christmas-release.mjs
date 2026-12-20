@@ -31,7 +31,7 @@ if (!process.argv.includes('--local')) {
   assert.ok(live.equals(bytes), '배포 이력이 GitHub 원본과 다릅니다.');
   const [count, tree] = await Promise.all([
     compareSite(body, (path) => fetchFile(baseURL + path)),
-    compareTree(JSON.parse(await fetchFile(treeURL)), body, bytes),
+    compareTree(JSON.parse(await fetchFile(treeURL + '&edition=' + body.edition)), body, bytes),
   ]);
   console.log('Verified site files', count, 'GitHub files', tree.count, 'tree', tree.tree);
 }

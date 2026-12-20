@@ -31,15 +31,16 @@ async function get(url, site = false) {
 }
 
 async function githubVersion(body, file) {
-  const tree = await compareTree(read(await get(treeURL)), body, file);
+  const tree = await compareTree(read(await get(treeURL + '&edition=' + body.edition)), body, file);
   // A Git timestamp is written by the committer. Only display a push event which names the actual GitHub head.
   const api = 'https://api.github.com/repos/' + repository;
   try {
     const [activity, head] = await Promise.all([
-      get(api + '/activity?ref=' + branch + '&per_page=30').then(read),
-      get(api + '/commits/' + branch).then(read),
+      get(api + '/activity?ref=' + branch + '&per_page=30&edition=' + body.edition).then(read),
+      get(api + '/commits/' + branch + '?edition=' + body.edition).then(read),
     ]);
-    if (head.commit.tree.sha !== tree.tree) throw new Modification('GitHub의 최신 커밋과 파일 트리가 다릅니다.');
+    // With a branch ref GitHub may return its commit ID as the root, or the underlying tree ID.
+    if (head.sha !== tree.tree && head.commit.tree.sha !== tree.tree) return tree;
     const row = activity.find((a) => a.ref === 'refs/heads/' + branch && a.after === head.sha);
     const at = Date.parse(row?.timestamp ?? row?.pushed_at);
     if (
