@@ -25,7 +25,7 @@ const headers = {
 const reply = (data, status = 200) => Response.json(data, { status, headers });
 const fail = (msg, status = 400) => reply({ error: msg }, status);
 const pageSize = 32;
-const sampleSizes = { 202612201842: [100, 37, 101] };
+const sampleSizes = { 202612201842: [100, 37, 101], 202612210000: [100, 37, 102] };
 const nonceKey = (token) => 'request:' + token;
 
 async function readJson(req) {

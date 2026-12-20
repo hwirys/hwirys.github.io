@@ -1,13 +1,19 @@
 import { EVENT } from './attendance.mjs';
 import { verifyTimestamp } from './timestamp.mjs';
-export const captureCode = ({ at, root, rows }) => JSON.stringify([EVENT, 'capture-v1', at, root, rows]);
+export const captureCode = ({ at, root, rows, comparison }) =>
+  JSON.stringify(
+    comparison ? [EVENT, 'capture-v2', at, root, rows, comparison] : [EVENT, 'capture-v1', at, root, rows],
+  );
+const validCount = (n) => Number.isSafeInteger(n) && n >= 0;
+const validRoot = (text) => typeof text === 'string' && /^[\w-]{43}$/.test(text);
 
 export async function checkCapture(capture) {
   if (
     !capture ||
-    Object.keys(capture).sort().join(',') !== 'at,root,rows,stamp' ||
+    Object.keys(capture).sort().join(',') !==
+      (capture.comparison ? 'at,comparison,root,rows,stamp' : 'at,root,rows,stamp') ||
     !Number.isSafeInteger(capture.at) ||
-    !/^[\w-]{43}$/.test(capture.root) ||
+    !validRoot(capture.root) ||
     !Array.isArray(capture.rows)
   )
     throw Error('수집 기록의 형식이 다릅니다.');
@@ -35,24 +41,75 @@ export async function checkCapture(capture) {
     }
   }
   if (capture.rows.length !== posts + 1 || !posts) throw Error('예시 글 또는 참여 글 수를 확인해 주세요.');
-  return { seen, total, example, posts, late, other, images, root: capture.root };
+  const result = { seen, total, example, posts, late, other, images, root: capture.root };
+  if (capture.comparison) {
+    const { retained, matched, retries } = capture.comparison;
+    if (
+      Object.keys(capture.comparison).sort().join(',') !== 'matched,retained,retries' ||
+      !validRoot(retained) ||
+      !validCount(matched) ||
+      matched > total ||
+      !Array.isArray(retries)
+    )
+      throw Error('이전 수집본의 대조 내역을 확인할 수 없습니다.');
+    const seenPosts = new Set();
+    let recovered = 0;
+    for (const trial of retries) {
+      if (!Array.isArray(trial) || trial.length !== 2 || !trial.every(validCount))
+        throw Error('재수집 기록의 형식이 다릅니다.');
+      const [index, partial] = trial;
+      const count = capture.rows[index]?.[3];
+      if (count === undefined || partial >= count || seenPosts.has(index))
+        throw Error('처음 읽은 수와 재수집한 수가 맞지 않습니다.');
+      seenPosts.add(index);
+      recovered += count - partial;
+    }
+    result.comparison = { retained, matched, added: total - matched, recovered };
+  }
+  return result;
+}
+
+export async function compareCaptures(first, last) {
+  const [before, after] = await Promise.all([first, last].map(checkCapture));
+  const equal = before.root === after.root;
+  const c = after.comparison;
+  if (
+    after.seen <= before.seen ||
+    last.at < first.at ||
+    after.posts < before.posts ||
+    after.total < before.total ||
+    (equal && JSON.stringify(first.rows) !== JSON.stringify(last.rows)) ||
+    (c && (c.retained !== before.root || c.matched !== before.total || equal !== (c.added === 0)))
+  )
+    throw Error('먼저 수집한 댓글 수나 재계산한 내용 지문이 다릅니다.');
+  return { before, after, equal };
+}
+export function describeComparison({ before, after, equal }) {
+  if (!after.comparison) return equal ? '두 시점의 전체 지문 일치.' : '두 시점의 전체 지문이 다릅니다.';
+  const { added, recovered } = after.comparison;
+  return (
+    '기존 ' +
+    before.total +
+    '건의 지문 일치. 새 댓글 ' +
+    added +
+    '건.' +
+    (recovered ? ' 처음에 빠진 ' + recovered + '건은 다시 읽어 반영했습니다.' : '')
+  );
 }
 
 export async function checkCoverage(data, close) {
   if (!Array.isArray(data.coverage) || data.coverage.length !== 2) throw Error('두 시점의 수집 기록이 필요합니다.');
-  const [before, after] = await Promise.all(data.coverage.map(checkCapture));
+  const result = await compareCaptures(...data.coverage);
+  const { before, after } = result;
   if (
     before.seen >= close ||
-    after.seen <= before.seen ||
+    (data.asOf >= close && !after.comparison) ||
     after.seen > data.asOf + 1000 ||
     (data.asOf >= close && data.coverage[1].at < close) ||
     after.posts !== data.entries.length ||
     after.images !== data.classes.length ||
-    after.images !== data.counts[1] ||
-    after.posts < before.posts ||
-    after.total < before.total ||
-    (before.root === after.root && JSON.stringify(data.coverage[0].rows) !== JSON.stringify(data.coverage[1].rows))
+    after.images !== data.counts[1]
   )
     throw Error('수집 시각, 댓글 수 또는 출석 집계의 연결이 끊어졌습니다.');
-  return { before, after, equal: before.root === after.root };
+  return result;
 }

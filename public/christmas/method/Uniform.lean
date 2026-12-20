@@ -628,7 +628,7 @@ theorem fullDomainRequiresDivisibility (bits n : Nat) (h : ExactSize (2^bits) n 
   exact ⟨c,eq.trans (Nat.mul_comm _ _)⟩
 
 theorem decemberInputs :
-    (2^160 % 100 = 76) ∧ (2^160 % 37 = 9) ∧ (2^160 % 101 = 87) := by decide
+    (2^160 % 100 = 76) ∧ (2^160 % 37 = 9) ∧ (2^160 % 102 = 52) := by decide
 
 end Optimal
 
@@ -853,14 +853,14 @@ theorem oddFactor {d : Nat} (odd : d % 2 = 1) (large : 1 < d) (bits : Nat) : ¬ 
     exact ih ⟨a, Nat.eq_of_mul_eq_mul_right (by decide : 0 < 2) hc⟩
 
 /-- PRNG가 일정한 길이의 균등 시드만 받고 모든 시드에서 번호를 내면 세 표본 크기 모두 등확률이 불가능하다. -/
-theorem noFixedSeed (bits n : Nat) (sizes : n = 100 ∨ n = 37 ∨ n = 101) :
+theorem noFixedSeed (bits n : Nat) (sizes : n = 100 ∨ n = 37 ∨ n = 102) :
     ¬ ExactSize (2^bits) n (2^bits) := by
   intro h
   have hd := fullDomainRequiresDivisibility bits n h
   rcases sizes with rfl | rfl | rfl
   · exact oddFactor (d := 5) (by decide) (by decide) bits (Nat.dvd_trans (by decide) hd)
   · exact oddFactor (by decide) (by decide) bits hd
-  · exact oddFactor (by decide) (by decide) bits hd
+  · exact oddFactor (d := 3) (by decide) (by decide) bits (Nat.dvd_trans (by decide) hd)
 
 end Seed
 
@@ -877,7 +877,7 @@ theorem calculatorBallot (n : Nat) (hn : 0 < n) (a b : Word 160) (blocks : List 
   rw [implementation a b n hn, if_pos accepted, h]
 
 /-- 시작 시드만으로 끝까지 계산한 절차의 최종 출력을 한 함수로 본다. 내부의 반복 횟수와는 무관하다. -/
-theorem noSeedFunction {bits n : Nat} (sizes : n = 100 ∨ n = 37 ∨ n = 101) (f : Word bits → Fin n) :
+theorem noSeedFunction {bits n : Nat} (sizes : n = 100 ∨ n = 37 ∨ n = 102) (f : Word bits → Fin n) :
     ¬ ∃ c, ∀ j, j < n → (outcomes (fun x => some (f x).val)).count (some j) = c := by
   rintro ⟨c, h⟩
   have all := usedEqual n c _ h
@@ -923,6 +923,18 @@ theorem differentObservation {α β : Type} {checks : List α} {saved current : 
   intro same
   exact change (List.map_inj_left.mp same key covered)
 
+/-- 마감 자료에서 기존 댓글을 뽑아 이전 기록 전체와 대조하면 나머지 길이는 새 댓글 수다. -/
+theorem additions {α : Type} (known : α → Bool) {before final : List α}
+    (same : final.filter known = before) :
+    before.length + (final.filter (fun row => !(known row))).length = final.length := by
+  rw [← same]
+  clear same
+  induction final with
+  | nil => rfl
+  | cons row rest ih =>
+    cases h : known row <;> simp [List.filter, h] <;> omega
+
+#print axioms additions
 #print axioms noOmissions
 #print axioms rowsComplete
 #print axioms differentObservation

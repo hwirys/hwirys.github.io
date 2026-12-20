@@ -5,6 +5,7 @@ import {
   compareOriginals,
   previousEdition,
   compareTree,
+  compareCurrentTree,
   archivePath,
   checkPushes,
   fingerprintFile,
@@ -90,12 +91,11 @@ async function githubVersion(trail, file, previous) {
   }
   let tree;
   try {
-    tree = await compareTree(listing, body, file);
+    tree = await compareCurrentTree(listing, body, file, previous, async () => {
+      listing = read(await get(treeURL + '&edition=' + body.edition + '&retry=1'));
+      return listing;
+    });
   } catch (err) {
-    if (err instanceof Modification && previous) {
-      const old = await compareTree(listing, previous.body, previous.manifest).catch(() => null);
-      if (old) throw Error('GitHub가 서명된 직전 판을 반환했습니다. 새 판 확인을 기다립니다.');
-    }
     if (err instanceof Modification && (await newerPublication(listing, trail)))
       throw Error('서명된 다음 판을 배포하는 중입니다. 잠시 후 페이지를 새로고침하세요.');
     throw err;

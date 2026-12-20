@@ -23,11 +23,19 @@ export async function getMeasurements(edition, get) {
 }
 
 export async function reviewServer(trail, pushes, evidence, summary, log, get) {
-  if (evidence?.event !== EVENT_ID || (await checkEvidence(evidence.snapshot)).id !== summary.id)
-    throw new Modification('방송 기기와 서버의 출석 집계 불일치');
+  if (evidence?.event !== EVENT_ID) throw new Modification('행사 식별자 불일치');
+  const live = await checkEvidence(evidence.snapshot);
   const raw = await getMeasurements(trail.length, get);
   const series = await verifyMeasurements(raw, trail, pushes);
-  const current = compareExecution(series, evidence.version, summary, log);
+  const current = compareExecution(series, evidence.version, live, log);
+  if (live.id !== summary.id) {
+    if (live.asOf > summary.asOf && series.slice(0, -1).some((item) => item.evidence === summary.id)) {
+      const error = Error('새로 서명한 출석 집계가 게시됐습니다. 승인 상태는 유지됩니다.');
+      error.reload = true;
+      throw error;
+    }
+    throw new Modification('방송 기기와 서버의 출석 집계 불일치');
+  }
   return { current, series };
 }
 
@@ -63,6 +71,7 @@ export async function serverCheck(log, summary, signal) {
     return result.current;
   } catch (error) {
     signal?.throwIfAborted();
+    if (error.reload) throw error;
     if (error instanceof Modification) throw Error('변조 의심 경고. ' + error.message + ' 공식 예약을 중단했습니다.');
     throw Error('서버 기록 대조 보류. ' + error.message);
   }

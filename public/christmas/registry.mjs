@@ -83,6 +83,8 @@ export async function checkDevice(auth, authority = AUTHORITY) {
 
 // The second format also binds the pre-close commitment and the counts collected from each post.
 const beforeHash = '70e37144561b40a36d67eb12ec9d98af48b1eeb41f13b3e632402141be9e3c9b';
+// Preserve the exact roster, image classes and both timestamped captures for the announced closing date.
+const closedId = '8e87cf058806a23a15fe50872c4c47993aa3b37158e0e30356705c10b29f57b0';
 export const evidenceBody = ({ asOf, entries, classes, counts, coverage }) => [
   EVENT,
   coverage ? 'attendance-v2' : 'attendance-v1',
@@ -156,11 +158,13 @@ export async function checkEvidence(data, authority = AUTHORITY) {
     members[team - 1]++;
   }
   if (teamTotals.some((v, i) => !v || v !== total[i])) throw Error('팀별 출석과 공의 수가 다릅니다.');
+  const id = await digestBody(evidenceBody(data));
   let coverage;
   if (data.coverage) {
     coverage = await checkCoverage(data, CLOSE);
     if ((await digestBody(data.coverage[0])) !== beforeHash)
       throw Error('마감 전에 공개한 게시판 대조 기록이 다릅니다.');
+    if (data.asOf >= CLOSE && id !== closedId) throw Error('공개한 마감 명단이나 출석 증빙이 달라졌습니다.');
   }
   return {
     coverage,
@@ -173,7 +177,7 @@ export async function checkEvidence(data, authority = AUTHORITY) {
     extra,
     asOf: data.asOf,
     closed: data.asOf >= CLOSE,
-    id: await digestBody(evidenceBody(data)),
+    id,
   };
 }
 export const intentBody = ({ key, token, action, at, evidence, code, stamp, rank, proof, version }) => [

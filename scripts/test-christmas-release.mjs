@@ -9,6 +9,7 @@ import {
   prefix,
   archivePath,
   compareTree,
+  compareCurrentTree,
   compareOriginals,
   previousEdition,
   rawBase,
@@ -193,4 +194,42 @@ test('eight digit calculator and independent Python give the same numbers, inclu
     assert.equal(url.searchParams.get('i'), '(' + result.x + ' mod ' + result.n + ') + 1');
     assert.ok(!result.external.includes(w.name));
   }
+});
+test('an exact signed predecessor is retried once, a partial swap still raises the warning', async () => {
+  const buildListing = async (body, file) => ({
+    sha: 'e'.repeat(40),
+    truncated: false,
+    tree: [
+      ...body.files.filter((row) => row[3]).map(([path, , sha]) => ({ path, sha, type: 'blob', mode: '100644' })),
+      { path: fingerprintFile, sha: await blobId(file), type: 'blob', mode: '100644' },
+    ],
+  });
+  const chain = await checkHistory(bundle);
+  const old = await previousEdition(chain, bytes, chain.at(-1).issued + 1000);
+  const first = await buildListing(old.body, old.manifest);
+  const current = await buildListing(body, bytes);
+  let attempts = 0;
+  await compareCurrentTree(first, body, bytes, old, async () => {
+    attempts++;
+    return current;
+  });
+  assert.equal(attempts, 1);
+  await assert.rejects(
+    compareCurrentTree(first, body, bytes, old, async () => first),
+    (error) => !(error instanceof Modification) && /직전 판/.test(error.message),
+  );
+  const swapped = structuredClone(first);
+  swapped.tree[0].sha = '1'.repeat(40);
+  await assert.rejects(
+    compareCurrentTree(swapped, body, bytes, old, async () => {
+      attempts++;
+      return current;
+    }),
+    Modification,
+  );
+  assert.equal(attempts, 1);
+  await assert.rejects(
+    compareCurrentTree(first, body, bytes, old, async () => swapped),
+    Modification,
+  );
 });

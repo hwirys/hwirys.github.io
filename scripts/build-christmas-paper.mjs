@@ -43,6 +43,7 @@ const assets = [
   'report.pdf',
   'deployment-example.json',
   'capture-example.json',
+  'closing-example.json',
   '../team-example.csv',
   '../dual-example.json',
   '../sources-example.json',
@@ -112,7 +113,7 @@ const blocks = tex
     );
   })
   .replace(/\\begin\{center\}([\s\S]*?)\\end\{center\}/g, (_, rows) => {
-    const title = ['표 1. 팀별 중간 집계와 160비트 입력의 최소 거절 수', '표 2. 공개 실험에서 다시 계산한 당첨 번호'][
+    const title = ['표 1. 팀별 마감 집계와 160비트 입력의 최소 거절 수', '표 2. 공개 실험에서 다시 계산한 당첨 번호'][
       table++
     ];
     return (
@@ -174,7 +175,7 @@ const html =
 <h1>공개 난수에 기반한 가중 추첨의 균등성과 재현성</h1>
 <p class="subtitle">유한 입력에서의 최적 거절 규칙과 Lean 4 형식 검증</p>
 <p class="english" lang="en">Uniformity and Reproducibility in Weighted Draws with Public Randomness</p>
-<p class="byline">unnie.best　쿠로네 언니의 크리스마스 추첨　2026년 12월 20일</p>
+<p class="byline">unnie.best　쿠로네 언니의 크리스마스 추첨　2026년 12월 21일</p>
 ` +
   blocks +
   `
@@ -206,6 +207,7 @@ const html =
 <li><a href="../sources-example.json">NIST와 drand 서명</a></li><li><a href="../mixed-example.json">결과</a></li>
 <li><a href="../verify.py" download>Python 검증기</a></li>
 <li><a href="./capture-example.json" download>마감 전 댓글 수집 기록</a></li>
+<li><a href="./closing-example.json" download>마감 후 댓글 수집과 재수집 기록</a></li>
 <li><a href="./deployment-example.json" download>제6판과 제7판 배포 기록</a></li></ul>
 </aside></main>
 <footer><a href="../#official">공식 기록 자동 검증</a><a href="../#example">예시의 공 번호 보기</a></footer>

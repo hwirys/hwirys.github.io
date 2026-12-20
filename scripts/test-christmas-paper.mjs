@@ -1,4 +1,4 @@
-import { checkCapture } from '../public/christmas/coverage.mjs';
+import { checkCapture, compareCaptures, describeComparison } from '../public/christmas/coverage.mjs';
 import { checkHistory } from '../public/christmas/publication.mjs';
 import { verifyMeasurements, compareExecution } from '../public/christmas/deployment.mjs';
 import { test } from 'node:test';
@@ -32,8 +32,8 @@ test('published files match their Lean inspection and LaTeX source', async () =>
   }
   assert.match(check.version, /version 4\.19\.0/);
   const headings = Array.from(lean.matchAll(/^#print axioms (\w+)$/gm), (m) => m[1]);
-  assert.equal(headings.length, 39);
-  for (const term of ['noOmissions', 'rowsComplete', 'differentObservation']) {
+  assert.equal(headings.length, 40);
+  for (const term of ['noOmissions', 'rowsComplete', 'differentObservation', 'additions']) {
     assert.ok(headings.includes(term));
     assert.ok(tex.includes(term) && html.includes(term));
   }
@@ -126,7 +126,7 @@ test('8-bit exhaustive conditional counts, rejection and exact 160-bit boundarie
     for (let x = 0; x < 256; x++) frequencies[ticketAt(BigInt(x ^ mask), 17, 8) ?? 0]++;
     assert.deepEqual(frequencies, [1, ...Array(17).fill(15)]);
   }
-  for (const n of [1, 2, 7, 8, 17, 37, 100, 101, 10000000]) {
+  for (const n of [1, 2, 7, 8, 17, 37, 100, 101, 102, 10000000]) {
     const bound = 1n << 160n,
       cut = bound - (bound % BigInt(n));
     assert.equal(ticketAt(cut - 1n, n, 160), n);
@@ -186,6 +186,39 @@ test('paper section 6 detects a deleted row, padded count, substituted comment r
     await assert.rejects(checkCapture(altered));
   }
 });
+test('closing records distinguish an incomplete page from one additional comment and bind the paper totals', async () => {
+  const before = await example('method/capture');
+  const after = await example('method/closing');
+  const audit = await compareCaptures(before, after);
+  assert.equal(audit.equal, false);
+  assert.equal(audit.after.total, 243);
+  assert.equal(audit.after.images, 240);
+  assert.deepEqual(audit.after.comparison, { retained: before.root, matched: 242, recovered: 8, added: 1 });
+  assert.match(describeComparison(audit), /242건.*1건.*8건/);
+  const [[i, first]] = after.comparison.retries;
+  assert.deepEqual([first, ...after.rows[i].slice(1, 4)], [10, 18, 18, 18]);
+  assert.ok(after.at >= Date.parse('2026-12-21T00:00:00+09:00'));
+  assert.equal(after.rows.filter((r, i) => r[3] !== before.rows[i][3]).length, 1);
+  for (const n of [100, 37, 102]) {
+    const rest = Number((1n << 160n) % BigInt(n));
+    assert.ok(tex.includes(' & ' + n + ' & $1/' + n + '$ & ' + rest));
+    assert.ok(lean.includes('2^160 % ' + n + ' = ' + rest));
+  }
+  for (const change of [
+    (c) => c.comparison.matched++,
+    (c) => c.comparison.retries[0][1]++,
+    (c) => c.comparison.retries.pop(),
+    (c) => (c.comparison.retained = c.root),
+    (c) => delete c.comparison,
+    (c) => (c.rows[i][3] = first),
+  ]) {
+    const altered = structuredClone(after);
+    change(altered);
+    await assert.rejects(compareCaptures(before, altered));
+  }
+  await assert.rejects(compareCaptures(after, before));
+});
+
 test('replay the external deployment observations and detect a different running version, release or journal', async () => {
   const records = await example('method/deployment');
   const trail = await checkHistory(JSON.parse(await file('publication.json')).slice(0, 7));

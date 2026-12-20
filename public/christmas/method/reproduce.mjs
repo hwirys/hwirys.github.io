@@ -1,4 +1,5 @@
-import { checkCapture } from '../coverage.mjs';
+import { compareCaptures } from '../coverage.mjs';
+import { checkEvidence } from '../registry.mjs';
 import { checkHistory } from '../publication.mjs';
 import { verifyMeasurements } from '../deployment.mjs';
 import { TEAM_NAMES } from '../teams.mjs';
@@ -66,23 +67,64 @@ async function calculate() {
       if (!name.endsWith('.pdf')) files[name] = decode(value);
     }),
   );
-  const before = await checkCapture(JSON.parse(files['capture-example.json']));
+  const pair = ['capture-example.json', 'closing-example.json'].map((name) => JSON.parse(files[name]));
+  const { before, after } = await compareCaptures(...pair);
+  const { snapshot } = await import('../snapshot.mjs');
+  const roster = await checkEvidence(snapshot);
+  check(roster.closed && JSON.stringify(snapshot.coverage) === JSON.stringify(pair), '마감 명단과 수집 기록');
+  const delta = after.comparison;
+  check(
+    after.total === 243 &&
+      after.example === 3 &&
+      after.images === 240 &&
+      after.other + after.late === 0 &&
+      delta.matched === 242 &&
+      delta.added === 1 &&
+      delta.recovered === 8,
+    '마감 대조 내역',
+  );
+  check(
+    roster.images === after.images &&
+      roster.excluded === 1 &&
+      roster.unique === 239 &&
+      roster.members.join(',') === '9,6,4' &&
+      roster.total.join(',') === '100,37,102',
+    '팀별 배정',
+  );
+  const remainders = roster.total.map((n) => Number((1n << 160n) % BigInt(n)));
+  check(remainders.join(',') === '76,9,52', '표 1 최소 거절 수');
   const releases = await checkHistory(JSON.parse(decode(await bytes('../publication.json'))));
   const compared = await verifyMeasurements(JSON.parse(files['deployment-example.json']), releases.slice(0, 7));
   const seventh = compared.at(-1);
   check(before.total === 242 && before.example === 3 && before.images === 239, '마감 전 수집 내역');
   check(seventh.bytes === 703706 && files['report.tex'].includes(seventh.bundle), '제7판 서버 코드');
   $('comparison').textContent =
-    '제6절 검산 결과. 게시판에 표시된 ' +
+    '제6절 검산 결과. 재수집으로 빠졌던 ' +
+    delta.recovered +
+    '건을 확인했습니다. 마감 전 ' +
     before.total +
-    '건과 글별 수집 수가 일치합니다. ' +
+    '건의 지문이 일치하고 새 댓글은 ' +
+    delta.added +
+    '건입니다. 마감 후 ' +
+    after.total +
+    '건에서 예시 ' +
+    after.example +
+    '건과 중복 ' +
+    roster.excluded +
+    '건을 빼면 공 ' +
+    roster.unique +
+    '개입니다. 표 1의 최소 거절 수는 ' +
+    remainders.join(', ') +
+    '입니다. ' +
     '제6판과 제7판의 서버 관측 서명, 시각 증명과 논문에 기재된 코드 지문이 일치합니다.';
   const source = files['Uniform.lean'];
   const names = [...source.matchAll(/^#print axioms (\w+)$/gm)].map((m) => m[1]);
   check(
-    names.length === 39 &&
+    names.length === 40 &&
       checks.length === names.length &&
-      ['noSeedFunction', 'replayUnique', 'calculatorBallot', 'sameBallot'].every((name) => names.includes(name)) &&
+      ['noSeedFunction', 'replayUnique', 'calculatorBallot', 'sameBallot', 'additions'].every((name) =>
+        names.includes(name),
+      ) &&
       checks.every((line, i) => line.startsWith("'Christmas." + names[i] + "' ") && !line.includes('sorryAx')),
     'Lean 검사 기록',
   );

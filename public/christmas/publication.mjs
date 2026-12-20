@@ -117,6 +117,27 @@ export async function previousEdition(trail, file, now = Date.now()) {
   return { body, manifest, digests };
 }
 
+// Only a byte-for-byte match with the signed predecessor may be classified as a delayed response.
+export async function compareCurrentTree(tree, body, file, prior, retry) {
+  const compare = async (listing) => {
+    try {
+      return await compareTree(listing, body, file);
+    } catch (error) {
+      if (!(error instanceof Modification) || !prior) throw error;
+      const earlier = await compareTree(listing, prior.body, prior.manifest).catch(() => null);
+      if (!earlier) throw error;
+      return null;
+    }
+  };
+  const exact = await compare(tree);
+  if (exact) return exact;
+  if (retry) {
+    const current = await compare(await retry());
+    if (current) return current;
+  }
+  throw Error('GitHub가 서명된 직전 판을 반환했습니다. 새 판 확인을 기다립니다.');
+}
+
 export async function compareSite(body, get, lanes = 5, prior = null) {
   const list = body.files.filter((row) => row[0].startsWith(prefix));
   return compareFiles(list, (path) => get(sitePath(path)), '배포 파일', lanes, prior);

@@ -7,12 +7,19 @@ import { CLOSE, EVENT_ID } from '../public/christmas/registry.mjs';
 import { captureCode, checkCapture } from '../public/christmas/coverage.mjs';
 import { timestamp } from '../public/christmas/timestamp.mjs';
 
-const [dir, destination, other] = process.argv.slice(2);
+const [dir, destination, other, ...partials] = process.argv.slice(2);
+function fingerprint(rows, records) {
+  const sorted = [...records].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return createHash('sha256')
+    .update(JSON.stringify([EVENT_ID, rows, sorted]))
+    .digest('base64url');
+}
 async function load(folder) {
   const read = async (path) => JSON.parse(await readFile(join(folder, path), 'utf8'));
   const board = new Map();
   const records = new Map();
   const rows = [];
+  const positions = new Map();
   for (const page of ['current.json', 'current2.json']) {
     const { rows: links } = await read(page);
     for (const [i, link] of links.entries()) {
@@ -70,14 +77,14 @@ async function load(folder) {
         ]),
       );
     }
+    positions.set(id, rows.length);
     rows.push([Number(sample), listed, post.total, post.comments.length, invalid, late, eligible]);
   }
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify([EVENT_ID, rows, [...records].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))]));
   const at = Math.floor((await stat(join(folder, 'current.json'))).mtimeMs);
-  return { record: { at, root: hash.digest('base64url'), rows }, records };
+  return { record: { at, root: fingerprint(rows, records), rows }, records, positions };
 }
-const { record, records } = await load(dir);
+const { record, records, positions } = await load(dir);
+assert.ok(other || !partials.length, '부분 수집의 대조 기준이 없습니다.');
 if (other) {
   const earlier = await load(other);
   let removed = 0,
@@ -97,6 +104,26 @@ if (other) {
     records.size - earlier.records.size,
   );
   assert.equal(removed + changed, 0, '수집한 댓글의 삭제 또는 변경 내역이 있어 확인이 필요합니다.');
+  // Rebuild the earlier selection from the later capture, without disclosing individual comment or photo hashes.
+  const kept = [...records].filter(([key]) => earlier.records.has(key));
+  const retained = fingerprint(earlier.record.rows, kept);
+  assert.equal(retained, earlier.record.root, '기존 댓글의 재계산 지문이 다릅니다.');
+  const retries = [];
+  for (const file of partials) {
+    const first = JSON.parse(await readFile(file, 'utf8'));
+    const i = positions.get(first.id);
+    assert.equal(first.status, 'partial');
+    assert.equal(first.expected, record.rows[i][1]);
+    assert.equal(first.total, record.rows[i][2]);
+    assert.ok(first.comments.length < first.total);
+    const complete = JSON.parse(await readFile(join(dir, 'local', 'a' + first.id + '.json'), 'utf8'));
+    assert.deepEqual(
+      first.comments.map((c) => c.id),
+      complete.comments.slice(0, first.comments.length).map((c) => c.id),
+    );
+    retries.push([i, first.comments.length]);
+  }
+  record.comparison = { retained, matched: kept.length, retries };
 }
 record.stamp = await timestamp(captureCode(record));
 const summary = await checkCapture(record);

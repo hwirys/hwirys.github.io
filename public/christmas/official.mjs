@@ -1,3 +1,4 @@
+import { describeComparison } from './coverage.mjs';
 import { requireCheckedVersion } from './integrity.mjs';
 import { saveArchive } from './archive-ui.mjs';
 import { officialSetup, reconstruct } from './official-review.mjs';
@@ -50,7 +51,7 @@ function describe({ book, summary: s, log, pinned, observed }) {
   const audit = $('outside');
   audit.replaceChildren();
   if (s.coverage) {
-    const { before, after, equal } = s.coverage;
+    const { before, after } = s.coverage;
     const late = after.other + after.late;
     audit.append(
       item(
@@ -69,15 +70,7 @@ function describe({ book, summary: s, log, pinned, observed }) {
     audit.append(
       item(
         'p',
-        localTime(before.seen) +
-          '에 기록한 ' +
-          before.total +
-          '건과 ' +
-          localTime(after.seen) +
-          '에 기록한 ' +
-          after.total +
-          '건의 ' +
-          (equal ? '전체 지문 일치.' : '전체 지문에 차이가 있습니다.'),
+        '시각 증명 ' + localTime(before.seen) + ' / ' + localTime(after.seen) + '. ' + describeComparison(s.coverage),
       ),
     );
   }
@@ -182,6 +175,8 @@ export function officialPanel({ start, practice, files, showChain, notice }) {
   function fail(e) {
     $('body').hidden = $('start').hidden = true;
     $('retry').hidden = false;
+    $('retry').textContent = e.reload ? '새 집계로 다시 열기' : '공식 기록 다시 받기';
+    $('retry').onclick = e.reload ? () => location.reload() : refresh;
     explain(e.message, true);
   }
   const auth = $('auth');
@@ -329,7 +324,6 @@ export function officialPanel({ start, practice, files, showChain, notice }) {
     refresh();
   }
   dialog.addEventListener('close', stop);
-  $('retry').onclick = refresh;
   $('refresh').onclick = () => (access?.approved ? location.reload() : pair('status'));
   $('connect').onclick = () => pair('request');
   $('withdraw').onclick = () => pair('cancel');

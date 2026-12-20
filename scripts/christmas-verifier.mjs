@@ -6,12 +6,14 @@ import {
   checkPushes,
   compareOriginals,
   compareSite,
-  compareTree,
+  compareCurrentTree,
+  previousEdition,
   treeURL,
   fingerprintFile,
   sum,
   Modification,
 } from '../public/christmas/publication.mjs';
+import { describeComparison } from '../public/christmas/coverage.mjs';
 import { verifyBook } from '../public/christmas/ledger.mjs';
 import { checkEvidence } from '../public/christmas/registry.mjs';
 import { replayOfficial } from '../public/christmas/official-replay.mjs';
@@ -64,8 +66,12 @@ async function verify() {
     const trail = await checkHistory(read(file));
     if (trail[6]?.hash !== pinned) throw new Modification('이 검증본에 보관된 제7판과 연결되지 않습니다.');
     const { body } = trail.at(-1);
-    const tree = await json(treeURL + '&edition=' + body.edition).catch(() => null);
-    const compared = tree ? (await compareTree(tree, body, file)).count : await compareOriginals(body, file, bytes);
+    const prior = await previousEdition(trail, file);
+    const endpoint = treeURL + '&edition=' + body.edition;
+    const tree = await json(endpoint).catch(() => null);
+    const compared = tree
+      ? (await compareCurrentTree(tree, body, file, prior, () => json(endpoint + '&retry=1'))).count
+      : await compareOriginals(body, file, bytes, prior);
     row(
       '공개 이력',
       '제' +
@@ -75,7 +81,7 @@ async function verify() {
         '개 파일 일치.' +
         (tree ? '' : ' 공개 목록 외 추가 파일은 확인하지 못했습니다.'),
     );
-    const count = await compareSite(body, (path) => bytes(baseURL + path));
+    const count = await compareSite(body, (path) => bytes(baseURL + path), 5, prior);
     row('웹사이트', count + '개 파일의 내용이 모두 일치합니다. 검사 화면과 승인 화면을 포함합니다.');
     const [pushFile, evidence, log] = await Promise.all([
       bytes(baseURL + archivePath),
@@ -92,7 +98,7 @@ async function verify() {
     row('반영 시각', 'GitHub ' + when(current.pushed) + ' / Cloudflare ' + when(current.deployed));
     row('서버 코드 SHA-256', current.bundle);
     if (summary.coverage) {
-      const { before, after, equal } = summary.coverage;
+      const { before, after } = summary.coverage;
       row(
         '게시판',
         '수집 ' +
@@ -100,7 +106,7 @@ async function verify() {
           '건과 ' +
           after.total +
           '건. 게시물마다 표시 수, 댓글 수, 수집 수 일치. ' +
-          (equal ? '두 시점의 전체 지문 일치.' : '두 시점의 전체 지문이 다릅니다.'),
+          describeComparison(summary.coverage),
       );
     }
     row(
