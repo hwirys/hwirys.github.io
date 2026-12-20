@@ -1,0 +1,8 @@
+/christmas/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'
+  Referrer-Policy: no-referrer
+/christmas/method/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'
+  Referrer-Policy: no-referrer

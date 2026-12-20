@@ -1,0 +1,95 @@
+{
+  "algorithm": "kurone-christmas-comments-v2",
+  "kind": "result",
+  "entries": [
+    [
+      "겨울밤",
+      5
+    ],
+    [
+      "고양이",
+      2
+    ],
+    [
+      "귤",
+      9
+    ],
+    [
+      "리본",
+      3
+    ],
+    [
+      "산타",
+      1
+    ],
+    [
+      "생강쿠키",
+      1
+    ],
+    [
+      "첫눈",
+      2
+    ],
+    [
+      "초코",
+      4
+    ]
+  ],
+  "seed": "kurone-1225",
+  "quotas": [
+    3,
+    2,
+    1
+  ],
+  "commitment": "aab491bd0960f1cde9c2e52ad90c468edc44bcfed22ee319ed91494bb818e7aa",
+  "winners": [
+    {
+      "rank": 1,
+      "team": 1,
+      "name": "귤",
+      "tickets": 9,
+      "ball": 9,
+      "remaining": 27
+    },
+    {
+      "rank": 2,
+      "team": 2,
+      "name": "겨울밤",
+      "tickets": 5,
+      "ball": 1,
+      "remaining": 18
+    },
+    {
+      "rank": 3,
+      "team": 3,
+      "name": "첫눈",
+      "tickets": 2,
+      "ball": 9,
+      "remaining": 13
+    },
+    {
+      "rank": 4,
+      "team": 1,
+      "name": "생강쿠키",
+      "tickets": 1,
+      "ball": 7,
+      "remaining": 11
+    },
+    {
+      "rank": 5,
+      "team": 2,
+      "name": "리본",
+      "tickets": 3,
+      "ball": 5,
+      "remaining": 10
+    },
+    {
+      "rank": 6,
+      "team": 1,
+      "name": "고양이",
+      "tickets": 2,
+      "ball": 1,
+      "remaining": 7
+    }
+  ]
+}

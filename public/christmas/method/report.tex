@@ -1,0 +1,188 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amssymb,fontspec,geometry,booktabs,hyperref}
+\geometry{inner=29mm,outer=29mm,top=26mm,bottom=27mm,footskip=13mm}
+\IfFileExists{Serif-Regular.otf}{\setmainfont{Serif-Regular.otf}[BoldFont=Serif-Bold.otf]}{\setmainfont{Noto Serif CJK KR}}
+\setmonofont{DejaVu Sans Mono}
+\hypersetup{hidelinks,pdftitle={공개 난수에 기반한 가중 추첨의 균등성과 재현성},pdfauthor={unnie.best}}
+\pagestyle{plain}
+\linespread{1.32}
+\raggedbottom
+\setlength{\emergencystretch}{1.8em}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{3pt}
+\newcommand{\parthead}[1]{\par\bigskip\noindent{\large\bfseries #1}\par\smallskip}
+\newcommand{\minor}[1]{\par\medskip\noindent{\bfseries #1}\par}
+\newcommand{\id}[1]{{\ttfamily\small #1}}
+\newcommand{\keyval}[2]{\par\smallskip\noindent{\small #1}\par\nobreak\noindent{\ttfamily\footnotesize #2}\par}
+\newcommand{\refitem}[2]{\noindent{\small\href{#1}{#2}}\par}
+\begin{document}
+\begin{center}
+{\fontsize{18}{25}\selectfont\bfseries 공개 난수에 기반한 가중 추첨의 균등성과 재현성\par}
+\smallskip
+{\large 유한 입력에서의 최적 거절 규칙과 Lean 4 형식 검증\par}
+\medskip
+Uniformity and Reproducibility in Weighted Draws with Public Randomness\par
+\medskip
+{\small unnie.best\qquad 쿠로네 언니의 크리스마스 추첨\qquad 2026년 12월 20일}
+\end{center}
+\minor{초록}
+같은 팀에서 한 사람이 출석을 한 번 더 하면 당첨 확률은 얼마나 달라지는가. 이 질문에 답하려면 명단에서 출석을 세는 규칙과 난수를 당첨 번호로 바꾸는 규칙을 구분해야 한다. 본 연구는 세 팀에서 각 한 명을 선발하는 가중 추첨을 대상으로, 입력 길이가 유한할 때 공마다 같은 확률을 배정하는 데 필요한 최소 거절 수를 구했다.
+
+160비트의 조건부 균등 입력을 가정하였다. 공의 수가 $N$이면, 한 번의 입력으로 정확한 균등성을 만족하는 모든 결정론적 배정 함수는 최소 $2^{160}\bmod N$개의 입력을 거절해야 한다. 채택한 방법은 이 하한을 달성한다. Lean 4로 하한과 달성 가능성, 재시도 뒤의 작성자별 확률을 증명하였다. 공개 서명이 있는 별도의 실험에서 JavaScript와 Python은 동일한 세 번호와 결과 지문을 산출했다. 이 결과는 번호 변환의 최적성에 관한 것이며 난수 생성기의 물리적 무작위성에는 별도의 가정이 필요하다.
+
+\minor{주제어}
+가중 추첨, 거절 표집, 공개 난수, 재현성, 형식 검증
+
+\parthead{1. 서론}
+공이 37개인 팀과 100개인 팀에 각각 여섯 번 출석한 사람이 있다. 팀마다 한 명씩 선발하면 두 사람의 당첨 확률은 약 16.22퍼센트와 6퍼센트다. 차이는 팀별 정원에서 생긴다. 따라서 이 추첨에서 검토할 공평성의 단위는 각 팀의 공 한 개다.
+
+컴퓨터에서 생성한 정수를 곧바로 $N$으로 나누면 일부 나머지가 더 자주 나타날 수 있다 [1]. 이와 별개로, 진행자가 당첨 결과를 본 뒤 마음에 드는 회차를 선택할 수도 있다. 본 연구에서는 첫 번째 문제를 유한 집합의 계수로, 두 번째 문제를 사전 예약 및 공개 이력의 검증으로 다룬다. 두 문제를 구분해야 같은 결과를 재현했다는 관찰이 어느 주장까지 뒷받침하는지 판단할 수 있다.
+
+\newpage
+\parthead{2. 자료 및 연구 방법}
+\minor{2.1. 출석 자료와 분석 단위}
+한국 표준시 2026년 12월 20일 21시 26분에 확보한 중간 집계를 사용하였다. 게시판의 예시 글 한 편을 제외한 작성자 19명의 사진 댓글은 총 239건이었다. 글 작성자 본인이 같은 방송의 같은 시작일에 여러 번 댓글을 남기면 한 건만 인정하였다. 서로 다른 방송은 같은 날짜라도 구별하였다.
+
+파일 바이트와 디코딩한 화소를 각각 비교했다. 중복 한 건을 제외한 238건 중 185건은 댓글 표기로, 53건은 사진 등으로 날짜나 방송 정보를 보완하여 분류했다. 표 1은 마감 전 자료가 만드는 확률 분포다. 실제 추첨에는 마감 후 확정하는 명단이 적용된다.
+
+\begin{center}
+{\small 표 1. 분석에 사용한 팀별 중간 집계와 160비트 입력의 최소 거절 수}\par
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+팀 & 작성자 수 & 공 수 $N$ & 공 하나의 확률 & 최소 거절 수 \\
+\midrule
+쿠로네 언니 & 9 & 100 & $1/100$ & 76 \\
+쿠챠밍 & 6 & 37 & $1/37$ & 9 \\
+세키오 & 4 & 101 & $1/101$ & 87 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+팀 안에서 닉네임을 정해진 순서로 정렬한다. 작성자 $i$가 가진 공 수를 $w_i$, 그보다 앞선 작성자의 공 수 합을 $s_i$라 두면 다음 구간이 이 작성자의 몫이다.
+
+\begin{equation}
+N=\sum_i w_i,\qquad s_i=\sum_{k<i}w_k,\qquad I_i=\{s_i+1,\ldots,s_i+w_i\}.
+\end{equation}
+
+\minor{2.2. 공개 난수와 사전 확정}
+첫 drand 예정 시각에서 90초를 뺀 뒤 분 단위로 내린 시각을 NIST 회차로 정했다. NIST의 연속된 두 서명을 검증하고, 직전 회차의 사전 약속이 다음 회차의 로컬 난수에 대한 해시와 일치하는지 검사하였다 [2]. 이 로컬 난수의 앞 480비트를 160비트씩 세 구간으로 나눴다. 마지막 32비트는 쓰지 않았다.
+
+각 팀의 조각 $A$와 해당 팀에 예약된 drand Quicknet 회차의 앞 160비트 $B$를 큰 자리부터 읽었다 [3]. 각 값의 원본은 전자서명으로 확인한다. 두 입력을 결합하는 연산은 비트별 배타적 논리합이다.
+
+\begin{equation}
+M=2^{160},\qquad X=A\oplus B,\qquad 0\le X<M.
+\end{equation}
+
+\newpage
+\parthead{3. 균등성 및 최적성}
+\minor{3.1. 입력에 필요한 가정}
+이력 $H$는 추첨 전에 확정한 조건과 앞선 시도에서 알려진 정보다. $A=a$ 및 $H$를 조건으로 하여 $B$가 $M$개의 정수에 균등하게 분포한다고 가정한다. 두 입력의 역할을 바꾸어도 된다. 각 $x$에 대해 $a\oplus b=x$를 만족하는 $b$는 유일하다. 양변에 $a$를 다시 XOR하면 $b=a\oplus x$이기 때문이다. 따라서
+
+\begin{equation}
+\Pr(X=x\mid A=a,H)=\Pr(B=a\oplus x\mid A=a,H)=\frac1M.
+\end{equation}
+
+두 입력의 주변분포가 각각 균등하다는 조건은 충분하지 않다. 가령 두 값이 항상 같다면 $A\oplus B=0$이다. Lean의 \id{dependentInputs}는 이 반례를, \id{xorExactlyOne}은 고정한 한 입력에 대한 역상의 유일성을 증명한다.
+
+\minor{3.2. 정리 1. 균등 배정에 필요한 거절 수의 하한}
+한 번에 $M$가지 입력 중 하나를 읽는 결정론적 함수 $f$가 $N$개 번호 중 하나를 반환하거나 결정을 보류한다고 하자. 모든 번호에 같은 수 $c$개의 입력이 대응한다면 사용할 수 있는 입력은 $cN$개다. $q$와 $r$을 각각 $M$을 $N$으로 나눈 몫과 나머지라 쓰면
+
+\begin{equation}
+M=qN+r,\quad 0\le r<N,\qquad cN\le M\ \Longrightarrow\ M-cN\ge r.
+\end{equation}
+
+실제로 $c$는 정수이므로 $c\le\lfloor M/N\rfloor=q$다. 따라서 마지막 부등식이 성립한다. 이 하한은 배정 순서나 구현 언어에 의존하지 않는다.
+
+\minor{3.3. 정리 2. 하한을 달성하는 배정 함수}
+K6는 $X$가 $qN$보다 작을 때만 번호를 정한다. 기호 $\bot$은 결과가 아직 없음을 뜻한다.
+
+\begin{equation}
+J(X)=\begin{cases}1+(X\bmod N),&X<qN,\\ \bot,&qN\le X<M.\end{cases}
+\end{equation}
+
+$j$번 공의 역상은 $j-1+kN$이며 $k$는 0부터 $q-1$까지다. 각 번호의 역상은 정확히 $q$개다. 남는 $r$개의 입력만 제외하므로 정리 1의 하한을 달성한다. 작성자 $i$의 구간에 대응하는 입력 수는 $qw_i$개다.
+
+\begin{equation}
+\Pr(J=j\mid J\ne\bot)=\frac{1}{N},\qquad
+\Pr(J\in I_i\mid J\ne\bot)=\frac{qw_i}{qN}=\frac{w_i}{N}.
+\end{equation}
+
+\newpage
+\parthead{4. 재시도와 재현성의 형식 검증}
+\minor{4.1. 재귀적 표집}
+거절이 발생하면 그 팀은 두 출처의 예정 시각에서 정확히 5분 뒤의 쌍을 사용한다. drand에서는 100회 뒤다. 연결 오류나 서명 검증 실패는 수학적 거절에 포함하지 않는다. 이 경우 동일한 회차를 다시 수신하며 다른 난수로 대체하지 않는다.
+
+$m$회까지 사용할 입력을 하나의 순서열로 보자. 처음 성공한 번호가 지정한 공인 순서열의 개수를 $F_m$이라 한다. 첫 시도에서 그 공이 뽑히면 뒤의 $m$개 입력은 임의의 값이 가능하다. 첫 값이 거절되면 나머지 순서열에서 그 공이 뽑혀야 한다. 두 사건은 배반이므로
+
+\begin{equation}
+F_0=0,\qquad F_{m+1}=qM^m+rF_m,\qquad NF_m+r^m=M^m.
+\end{equation}
+
+마지막 등식은 $m$에 대한 귀납법으로 얻는다. 입력 순서열이 등확률이면 $m$회 안에 결과가 나왔을 때 작성자 $i$의 당첨 확률은 $w_iF_m/(NF_m)$이다. 모든 값이 거절될 확률과 한 회의 상한은 다음과 같다.
+
+\begin{equation}
+\Pr(J_1=\cdots=J_m=\bot)=\left(\frac{r}{M}\right)^m,\qquad
+\frac rM<10^{-41}\quad(1\le N\le10^7).
+\end{equation}
+
+\minor{4.2. 계산 장치와 정수 표현}
+결정론적 난수 생성기는 초기 상태와 이후 입력에 따라 출력열이 정해진다 [4]. 생성기에서 유한한 정수를 얻는 문제와 그 정수를 공 번호에 배정하는 문제에는 서로 다른 판단 기준이 필요하다. 예를 들어 160비트 입력은 십진수로 최대 49자리다. JavaScript의 일반 숫자형은 이 범위에서 이웃한 모든 정수를 구별하지 못한다 [5]. K6는 XOR, 한계 비교와 나머지 계산을 모두 임의 정밀도 정수형인 \id{BigInt}로 수행하고, 천만 이하로 한정된 공 번호만 일반 숫자형으로 변환한다.
+
+\minor{4.3. 증명 대상}
+Lean 4.19.0의 표준 라이브러리를 사용하였다. \id{optimalAmongFunctions}는 가능한 입력을 열거한 임의의 함수에 대해 거절 수의 하한을 보인다. \id{programFair}는 첫 유효 번호에서 멈추는 재귀 함수의 반환값을 세고, \id{weightedRoster}는 그 번호를 소유한 작성자까지 연결한다. 공리 의존성을 출력한 26개 정리에 미완성 증명은 없었다. 표준 논리 공리의 사용 내역은 부록에 남겼다.
+
+\newpage
+\parthead{5. 재현 실험과 결과}
+\minor{5.1. 실험 설계}
+실험용 자료는 작성자 9명, 공 32개로 구성했다. 미리 계산된 당첨 기록을 사용하지 않고 명단, 사전 코드, 시각 증명 및 공개 서명만으로 당첨자를 복원하였다. 이 실험의 목적은 서로 다른 구현에서 계산한 결과가 일치하는지 확인하는 데 있다. 세 번의 관측으로 난수원의 분포를 추정하지 않았다.
+
+12월 20일 21시 16분 43초에 Sigstore가 발급한 RFC 3161 시각 증명을 확인하였다 [6]. NIST 회차 2071779와 2071780의 예정 시각은 각각 21시 17분, 21시 18분이었다. 표 2의 drand 회차에 대해 고정한 공개키로 각 서명을 검증하였다. 모두 한국 표준시로 표시하였다.
+
+\begin{center}
+{\small 표 2. 실험용 명단의 서명 회차, 당첨 번호 및 소유 구간}\par
+\begin{tabular}{@{}lrlrrl@{}}
+\toprule
+시각 & 회차 & 팀 & 공 수 & 번호 & 소유 구간 \\
+\midrule
+21:19:45 & 34988607 & 쿠로네 언니 & 17 & 3 & 겨울밤 1--5 \\
+21:20:15 & 34988617 & 쿠챠밍 & 8 & 5 & 초코 5--8 \\
+21:20:45 & 34988627 & 세키오 & 7 & 1 & 솜사탕 1--5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\minor{5.2. 독립 구현의 비교}
+첫 팀에서 두 입력을 결합하여 얻은 정수는 다음과 같다.
+
+\keyval{첫 팀의 결합 정수 X}{1336470201226337318838465549384937300575533151441}
+
+이 값을 17로 나눈 나머지는 2다. 1을 더하면 3번이며 첫 작성자의 구간에 속한다. 두 번째 팀과 세 번째 팀의 나머지는 각각 4와 0이었다. JavaScript와 Python에서 복원한 세 당첨자와 최종 지문은 일치하였다. Lean에서는 여섯 입력 정수로 세 번호를 각각 다시 계산하였다. 이 결과는 실제 행사의 당첨 명단과 구별되는 시험 자료다.
+
+\keyval{명단과 추첨 일정의 SHA-256 지문}{050a95dc6ceafbe52cce06c4f0619579880d0e7d07219a4a996aef9cb937f118}
+\keyval{세 번째 결과까지 순차적으로 연결한 SHA-256 지문}{e90686920a53ee4a6577df4c0f6d5326e1c76693cdf81b2a0e32d819f31e0629}
+
+\minor{5.3. 대조 시험}
+8비트 입력 두 개의 모든 조합 65,536쌍을 조사하였다. 한쪽 입력을 고정한 256가지 경우마다 17개 번호가 각 15번씩 나타났고 하나가 거절되었다. 명단, 예약 시각, 두 원본, 당첨 번호와 발표 지문 등을 각각 바꾼 12종의 사본은 모두 검증에서 탈락했다.
+
+\newpage
+\parthead{6. 논의}
+\minor{6.1. 사전 선택과 사후 변경}
+당첨 확률이 $p$인 두 번의 독립 추첨에서 진행자가 결과를 선택할 수 있다면, 선호하는 사람이 한 번 이상 당첨될 확률은 $1-(1-p)^2$이다. $p=0.06$일 때 이는 0.1164다. 같은 결과를 재현할 수 있다는 사실만으로 진행자의 선택 가능성을 해소하기 어렵다.
+
+공식 예약은 첫 NIST 예정 시각보다 적어도 15초 앞서 서버에 도착해야 한다. 승인된 기기가 제출한 유효 요청 중 처음 한 건이 명단과 세 회차를 고정한다. Lean의 \id{firstEligible}은 요청의 순서와 유효성 판정이 주어졌을 때 뒤의 요청이 이 예약을 바꿀 수 없음을 증명한다. 별도의 저장소 시험에서는 두 기기에서 서로 다른 예약을 열두 번 동시에 제출하고 프로세스를 재시작한 뒤에도 한 예약만 남았다.
+
+\minor{6.2. 검증 범위}
+소스와 공개 파일의 지문은 사후 변경을 검출할 근거가 된다. 시각 증명은 그 지문이 발급 시각까지 존재했다는 증거다. 두 기록만으로 해당 프로그램이 항상 서버에서 실행되었다거나 최초 수집에 누락이 없었다고 결론 내릴 수는 없다. 공개 화면에서 명단별 공의 합과 익명화한 사진 중복 수를 대조하는 이유도 이 구분에 있다.
+
+\parthead{7. 결론}
+고정 길이의 조건부 균등 입력을 한 번 사용하는 결정론적 배정 함수들 가운데, K6의 번호별 확률 오차는 0이며 거절 수는 가능한 최솟값이다. 동일한 최솟값을 달성하는 다른 배정 함수도 존재한다. 이 결과는 유한 정수에서 번호를 정하는 단계에 적용된다. 난수원 자체의 품질, 계산 속도, 운영자의 신뢰성에 대해서는 같은 비교가 성립하지 않는다.
+
+\minor{참고문헌}
+\refitem{https://arxiv.org/pdf/1805.10941}{[1] Lemire, D. (2019). Fast Random Integer Generation in an Interval. ACM TOMACS, 29(1), 3.}
+\refitem{https://nvlpubs.nist.gov/nistpubs/ir/2019/NIST.IR.8213-draft.pdf}{[2] NIST (2019). A Reference for Randomness Beacons. Draft NISTIR 8213.}
+\refitem{https://docs.drand.love/docs/specification/}{[3] drand. Protocol Specification. Unchained randomness and signature verification.}
+\refitem{https://csrc.nist.gov/pubs/sp/800/90/a/r1/final}{[4] NIST (2015). Deterministic Random Bit Generators. SP 800-90A Rev. 1.}
+\refitem{https://tc39.es/ecma262/multipage/ecmascript-data-types-and-values.html}{[5] Ecma International. ECMAScript Language Specification. Section 6.1.6, Numeric Types.}
+\refitem{https://www.rfc-editor.org/rfc/rfc3161}{[6] Adams, C. et al. (2001). Time-Stamp Protocol. RFC 3161.}
+\refitem{https://unnie.best/christmas/method/}{재현 자료. unnie.best/christmas/method/}
+\end{document}

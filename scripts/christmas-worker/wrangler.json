@@ -1,0 +1,38 @@
+{
+  "name": "super-bar-89bc",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "unnie.best/christmas",
+      "zone_name": "unnie.best"
+    },
+    {
+      "pattern": "unnie.best/christmas/*",
+      "zone_name": "unnie.best"
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": ["/christmas/api/*"]
+  },
+  "main": "scripts/christmas-worker/worker.mjs",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DRAW_BOOK",
+        "class_name": "DrawBook"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "christmas-book-v1",
+      "new_sqlite_classes": ["DrawBook"]
+    }
+  ]
+}

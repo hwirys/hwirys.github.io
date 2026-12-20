@@ -1,0 +1,157 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { watchCode, firstRelease } from '../public/christmas/beacon.mjs';
+import { audit, through, LiveDraw, matchSetup, rangesAt } from '../public/christmas/live.mjs';
+import { splitTeamSheet, teamRoster } from '../public/christmas/roster.mjs';
+import { ticketAt, mixedTicket, mixedWord } from '../public/christmas/uniform.mjs';
+import { verifyTicket } from '../public/christmas/timestamp.mjs';
+import { scheduleOf } from '../public/christmas/sources.mjs';
+
+const read = (path) => readFile(new URL('../public/christmas/' + path, import.meta.url));
+const file = async (name) => (await read(name)).toString('utf8');
+const example = async (name) => JSON.parse(await file(name + '-example.json'));
+const [tex, lean, html, info, record, pulses, receipt] = await Promise.all([
+  ...['report.tex', 'Uniform.lean', 'index.html', 'lean-check.json'].map((f) => file('method/' + f)),
+  ...['mixed', 'sources', 'dual'].map(example),
+]);
+const check = JSON.parse(info);
+test('published files match their Lean inspection and LaTeX source', async () => {
+  for (const [name, hash] of Object.entries(check.hashes)) {
+    assert.equal(
+      createHash('sha256')
+        .update(await read('method/' + name))
+        .digest('hex'),
+      hash,
+    );
+  }
+  assert.match(check.version, /version 4\.19\.0/);
+  const headings = Array.from(lean.matchAll(/^#print axioms (\w+)$/gm), (m) => m[1]);
+  assert.equal(headings.length, 26);
+  assert.equal(check.checks.length, headings.length);
+  assert.doesNotMatch(lean, /\b(?:sorry|admit|native_decide|axiom|unsafe)\b/);
+  for (const [i, title] of headings.entries()) {
+    assert.ok(check.checks[i].startsWith("'Christmas." + title + "' "));
+    assert.doesNotMatch(check.checks[i], /sorryAx/);
+  }
+  if (process.env.LEAN) {
+    const log = execFileSync(process.env.LEAN, ['-DwarningAsError=true', 'public/christmas/method/Uniform.lean'], {
+      encoding: 'utf8',
+    });
+    assert.deepEqual(log.trim().split('\n'), check.checks);
+  }
+  assert.equal(html.split('<figure id=').length - 1, 8);
+  assert.equal(html.split('</figure>').length - 1, 8);
+  assert.equal(html.split('<math ').length - 1, html.split('</math>').length - 1);
+  assert.equal(tex.split('\\begin{equation}').length - 1, 8);
+  assert.match((await read('method/report.pdf')).subarray(0, 5).toString(), /^%PDF-/);
+  for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+    if (href.startsWith('#')) assert.ok(html.includes('id="' + href.slice(1) + '"'));
+    if (href.startsWith('.') && !href.includes('#') && !href.endsWith('/')) await read('method/' + href);
+  }
+});
+test('real K6 signatures reproduce every public interval, even after a stop', async () => {
+  const ticket = await verifyTicket(receipt);
+  const entries = teamRoster(splitTeamSheet(await file('team-example.csv'))).entries;
+  const start = await matchSetup({ entries, quotas: [1, 1, 1] }, ticket.code, ticket.stamp);
+  assert.ok(firstRelease(scheduleOf(start)) > ticket.issued);
+  const draw = new LiveDraw(start);
+  for (const [i, pulse] of pulses.entries()) {
+    await draw.acceptPulse(pulse);
+    const w = await draw.next();
+    const { local, drand, word } = mixedWord(w.pulse, w.rank);
+    const term =
+      'ballot 0x' + local.toLowerCase() + ' 0x' + drand.toLowerCase() + ' ' + w.remaining + ' = some ' + w.ball;
+    assert.ok(lean.includes(term));
+    assert.equal(w.ball, [3, 5, 1][i]);
+    assert.equal(w.ball, Number(word % BigInt(w.remaining)) + 1);
+    assert.ok(tex.includes(w.name) && tex.includes(w.pulse.round.toString()));
+    const row = rangesAt(draw.record, w.rank).find((row) => row.start <= w.ball && w.ball <= row.end);
+    assert.equal(row.name, w.name);
+    assert.deepEqual(draw.record, through(record, w.rank));
+  }
+  assert.ok(tex.includes(record.proof) && tex.includes(record.commitment));
+  const restored = await LiveDraw.restore(through(record, 2));
+  await restored.acceptPulse(pulses[2]);
+  await restored.next();
+  assert.deepEqual(restored.record, record);
+  await audit(record, watchCode(record), record.proof);
+  if (process.env.CHRISTMAS_PYTHON) {
+    const result = JSON.parse(
+      execFileSync(
+        process.env.CHRISTMAS_PYTHON,
+        [
+          '-B',
+          'verify.py',
+          'dual-example.json',
+          '--roster',
+          'team-example.csv',
+          '--beacon',
+          'sources-example.json',
+          '--commitment',
+          ticket.code,
+          '--proof',
+          record.proof,
+        ],
+        { cwd: 'public/christmas', encoding: 'utf8' },
+      ),
+    );
+    assert.ok(result.nist_verified && result.verified);
+    assert.equal(result.proof, record.proof);
+    assert.deepEqual(
+      result.winners.map((w) => w.ball),
+      [3, 5, 1],
+    );
+  }
+});
+test('8-bit exhaustive conditional counts, rejection and exact 160-bit boundaries', () => {
+  for (let mask = 0; mask < 256; mask++) {
+    const frequencies = Array(18).fill(0);
+    for (let x = 0; x < 256; x++) frequencies[ticketAt(BigInt(x ^ mask), 17, 8) ?? 0]++;
+    assert.deepEqual(frequencies, [1, ...Array(17).fill(15)]);
+  }
+  for (const n of [1, 2, 7, 8, 17, 37, 100, 101, 10000000]) {
+    const bound = 1n << 160n,
+      cut = bound - (bound % BigInt(n));
+    assert.equal(ticketAt(cut - 1n, n, 160), n);
+    if (cut < bound) assert.equal(ticketAt(cut, n, 160), null);
+    assert.ok((bound - cut) * 10n ** 41n < bound);
+  }
+  for (const args of [
+    [0n, 0, 160],
+    [-1n, 2, 160],
+    [256n, 17, 8],
+    [1, 2, 160],
+    [1n, 17, 4],
+  ])
+    assert.throws(() => ticketAt(...args));
+  const part = (h) => ({ nist: [null, { localRandomValue: '0'.repeat(128) }], randomness: h.repeat(64) });
+  const good = part('0'),
+    tail = part('f');
+  assert.equal(mixedTicket(tail, 1, 17), null);
+  assert.equal(mixedTicket({ ...tail, extra: [tail, good] }, 1, 17), 1);
+  assert.throws(() => mixedTicket({ ...good, extra: [tail] }, 1, 17));
+});
+test('changing sources, time, order, roster, or a claim fails closed', async () => {
+  const changes = [
+    (f) => f.entries[0][1]++,
+    (f) => (f.beacon.interval = 60),
+    (f) => (f.stamp = f.stamp.slice(0, -4) + 'AAAA'),
+    (f) => (f.winners[0].pulse.signature = f.winners[1].pulse.signature),
+    (f) => f.winners[0].pulse.nist.reverse(),
+    (f) => (f.winners[0].pulse.nist[1].localRandomValue = '0'.repeat(128)),
+    (f) => (f.winners[0].pulse.nist[0].outputValue = '0'.repeat(128)),
+    (f) => (f.winners[0].pulse.extra = [f.winners[1].pulse]),
+    (f) => f.winners[1].pulse.round++,
+    (f) => (f.winners[1].ball = 1),
+    (f) => (f.winners[2].name = '바꾼 이름'),
+    (f) => (f.proof = '0'.repeat(64)),
+  ];
+  for (const change of changes) {
+    const f = structuredClone(record);
+    change(f);
+    await assert.rejects(audit(f, watchCode(record), record.proof));
+  }
+});

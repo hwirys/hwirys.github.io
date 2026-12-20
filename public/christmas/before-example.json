@@ -1,0 +1,66 @@
+{
+  "algorithm": "kurone-christmas-quicknet-v4",
+  "kind": "setup",
+  "mode": "live",
+  "entries": [
+    [
+      "겨울밤",
+      5,
+      1
+    ],
+    [
+      "고양이",
+      2,
+      1
+    ],
+    [
+      "귤",
+      9,
+      1
+    ],
+    [
+      "리본",
+      3,
+      2
+    ],
+    [
+      "산타",
+      1,
+      2
+    ],
+    [
+      "생강쿠키",
+      1,
+      1
+    ],
+    [
+      "솜사탕",
+      5,
+      3
+    ],
+    [
+      "첫눈",
+      2,
+      3
+    ],
+    [
+      "초코",
+      4,
+      2
+    ]
+  ],
+  "quotas": [
+    3,
+    2,
+    1
+  ],
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 34981566,
+    "signature": null,
+    "randomness": null
+  },
+  "commitment": "3abc3c1835c067ad79d20cf8778a368b4ca999caa4ab8666fa96d188a0ea2aad",
+  "winners": [],
+  "proof": "3abc3c1835c067ad79d20cf8778a368b4ca999caa4ab8666fa96d188a0ea2aad"
+}

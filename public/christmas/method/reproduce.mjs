@@ -1,0 +1,147 @@
+import { TEAM_NAMES } from '../teams.mjs';
+import { renderCalculation } from '../calculation.mjs';
+import { saveArchive } from '../archive-ui.mjs';
+import { LiveDraw, matchSetup, rangesAt, audit } from '../live.mjs';
+import { splitTeamSheet, teamRoster } from '../roster.mjs';
+import { verifyTicket } from '../timestamp.mjs';
+import { mixedWord, ticketAt } from '../uniform.mjs';
+import { fetchSources, scheduleOf } from '../sources.mjs';
+const $ = (id) => document.getElementById(id);
+const check = (yes, what) => {
+  if (!yes) throw Error(what + ' 불일치');
+};
+const bytes = async (path) => {
+  const res = await fetch(new URL(path, import.meta.url), {
+    credentials: 'omit',
+    cache: 'no-cache',
+    redirect: 'error',
+    signal: AbortSignal.timeout(18000),
+  });
+  check(res.ok, path);
+  return res.arrayBuffer();
+};
+const decode = (data) => new TextDecoder().decode(data);
+const digest = async (data) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (b) => b.toString(16).padStart(2, '0')).join(
+    '',
+  );
+
+async function online(record) {
+  $('remote').textContent = '외부 원본과 보관본을 대조하고 있습니다.';
+  try {
+    const plan = scheduleOf(record);
+    for (const w of record.winners) {
+      const pulse = await fetchSources(
+        w.pulse.round,
+        plan,
+        AbortSignal.timeout(14000),
+        w.rank === 1 ? null : record.winners[0].pulse.nist,
+      );
+      if (
+        pulse.signature !== w.pulse.signature ||
+        pulse.nist.some((p, i) => p.outputValue !== w.pulse.nist[i].outputValue)
+      ) {
+        $('remote').textContent = '외부 원본과 보관본이 다릅니다.';
+        $('remote').className = 'failed';
+        return;
+      }
+    }
+    $('remote').textContent = '현재 NIST와 drand가 제공한 원본도 보관본과 일치합니다.';
+  } catch (e) {
+    $('remote').textContent = '외부 원본과의 추가 대조는 완료하지 못했습니다. ' + e.message;
+  }
+}
+
+async function calculate() {
+  const { checks, command, hashes } = JSON.parse(decode(await bytes('lean-check.json')));
+  const files = {};
+  await Promise.all(
+    Object.entries(hashes).map(async ([name, hash]) => {
+      check(/^(?:\.\.\/)?[a-zA-Z-]+\.[a-z]+$/.test(name), '파일 경로');
+      const value = await bytes(name);
+      check((await digest(value)) === hash, name);
+      if (!name.endsWith('.pdf')) files[name] = decode(value);
+    }),
+  );
+  const source = files['Uniform.lean'];
+  const names = [...source.matchAll(/^#print axioms (\w+)$/gm)].map((m) => m[1]);
+  check(
+    names.length === 26 &&
+      checks.length === 26 &&
+      checks.every((line, i) => line.startsWith("'Christmas." + names[i] + "' ") && !line.includes('sorryAx')),
+    'Lean 검사 기록',
+  );
+  $('source').textContent = source;
+  $('checks').textContent = command + '\n' + checks.join('\n');
+  $('proof-state').textContent =
+    'Lean 4.19.0으로 발행 전에 검사한 정리 26개. 이 페이지에서 증명 원문, 논문과 실험 파일의 지문이 검사 기록과 일치함을 확인했습니다.';
+  const json = (name) => JSON.parse(files['../' + name + '-example.json']);
+  const ticket = json('dual'),
+    pulses = json('sources'),
+    saved = json('mixed');
+  await verifyTicket(ticket);
+  const entries = teamRoster(splitTeamSheet(files['../team-example.csv'])).entries;
+  const record = await matchSetup({ entries, quotas: [1, 1, 1] }, ticket.code, ticket.stamp);
+  const draw = new LiveDraw(record);
+  const lines = [];
+  check(pulses.length === 3, '회차 수');
+  for (const p of pulses) {
+    await draw.acceptPulse(p);
+    const w = await draw.next();
+    const { local, drand, word } = mixedWord(w.pulse, w.rank);
+    const interval = rangesAt(record, w.rank).find((r) => r.start <= w.ball && w.ball <= r.end);
+    const lean =
+      'ballot 0x' + local.toLowerCase() + ' 0x' + drand.toLowerCase() + ' ' + w.remaining + ' = some ' + w.ball;
+    check(
+      source.includes(lean) && interval?.name === w.name && Number(word % BigInt(w.remaining)) + 1 === w.ball,
+      '공 번호',
+    );
+    lines.push(w.name + ' ' + w.ball + '번, 배정 ' + interval.start + '~' + interval.end + '번');
+  }
+  await audit(saved, ticket.code, record.proof);
+  check(
+    saved.proof === record.proof &&
+      [...document.querySelectorAll('.record code')].some((el) => el.textContent === record.proof),
+    '논문 최종값',
+  );
+  for (let mask = 0; mask < 256; mask++) {
+    const count = Array(18).fill(0);
+    for (let x = 0; x < 256; x++) count[ticketAt(BigInt(x ^ mask), 17, 8) ?? 0]++;
+    check(count[0] === 1 && count.slice(1).every((v) => v === 15), '8비트 전수 검사');
+  }
+  const changed = structuredClone(saved);
+  changed.winners[0].ball++;
+  let caught = false;
+  try {
+    await audit(changed, ticket.code, record.proof);
+  } catch {
+    caught = true;
+  }
+  check(caught, '변조 탐지');
+  $('detail').textContent =
+    lines.join(', ') +
+    '. 8비트 입력 65,536쌍에서 각 공의 횟수가 같았습니다. 당첨 번호를 바꾼 사본은 검증에서 탈락했습니다.';
+  $('calc').textContent =
+    '시각 증명, NIST 2건과 drand 3건의 서명이 유효합니다. 실험 명단에서 다시 뽑은 3번, 5번, 1번과 최종 지문이 일치합니다.';
+  $('calculate').dataset.result = 'ok';
+  for (const w of record.winners) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = TEAM_NAMES[w.team - 1];
+    button.onclick = () => {
+      for (const b of $('pick-rank').children) b.setAttribute('aria-pressed', String(b === button));
+      renderCalculation($('manual'), record, w.rank);
+      $('math-summary').textContent =
+        w.remaining + '개로 나눈 나머지는 ' + (w.ball - 1) + '입니다. 1을 더한 ' + w.ball + '번 공이 당첨됐습니다.';
+    };
+    $('pick-rank').append(button);
+    if (w.rank === 1) button.click();
+  }
+  $('archive-example').hidden = false;
+  $('archive-example').onclick = () => saveArchive($('archive-example'), record, { book: { first: null } });
+  await online(record);
+}
+calculate().catch((e) => {
+  $('calc').textContent = '자동 검산 미완료. ' + e.message;
+  $('calculate').dataset.result = 'error';
+});

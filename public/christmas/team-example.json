@@ -1,0 +1,141 @@
+{
+  "algorithm": "kurone-christmas-live-v3",
+  "kind": "result",
+  "mode": "demo",
+  "id": "cba653ce767788a84314f4b6a9bae0065956ac55ebe41fc96f8a7ef9e76e4772",
+  "entries": [
+    [
+      "겨울밤",
+      5,
+      1
+    ],
+    [
+      "고양이",
+      2,
+      1
+    ],
+    [
+      "귤",
+      9,
+      1
+    ],
+    [
+      "리본",
+      3,
+      2
+    ],
+    [
+      "산타",
+      1,
+      2
+    ],
+    [
+      "생강쿠키",
+      1,
+      1
+    ],
+    [
+      "솜사탕",
+      5,
+      3
+    ],
+    [
+      "첫눈",
+      2,
+      3
+    ],
+    [
+      "초코",
+      4,
+      2
+    ]
+  ],
+  "quotas": [
+    3,
+    2,
+    1
+  ],
+  "challenge": "쿠로네의 크리스마스",
+  "commitment": "0bf63710366ba7741b0a22621314d9019563f2ce10cd5f05118bba2c68ed9392",
+  "winners": [
+    {
+      "rank": 1,
+      "team": 1,
+      "name": "겨울밤",
+      "tickets": 5,
+      "ball": 4,
+      "remaining": 17,
+      "previous": "0bf63710366ba7741b0a22621314d9019563f2ce10cd5f05118bba2c68ed9392",
+      "nonce": "89653dfe5778e4d51ca3f9af9b3ad4de6fe11d7ad3e39481d66781d42b710a27",
+      "lock": "a0a61fafe170c3837beaaaceedf778490c2ef34c6cbe4886d8444d26a0d63502",
+      "retry": 0,
+      "proof": "ea9702c687c018e20ba99b11d3bc8df47387e196eb9ae39b8e86bbe03211a48f"
+    },
+    {
+      "rank": 2,
+      "team": 2,
+      "name": "리본",
+      "tickets": 3,
+      "ball": 3,
+      "remaining": 8,
+      "previous": "ea9702c687c018e20ba99b11d3bc8df47387e196eb9ae39b8e86bbe03211a48f",
+      "nonce": "687af21bcb70142920678801a427532fa51b5b8089e49b4da7dd5f3cdf03bc38",
+      "lock": "426ea15399097ee38448ddc21e50eea4db53d0f035480791812b09aa7327ae71",
+      "retry": 0,
+      "proof": "e6fa1b3ee3a571a1602a88f2fe311633b8bd2e4863f383ed9c49052d7dd53a17"
+    },
+    {
+      "rank": 3,
+      "team": 3,
+      "name": "첫눈",
+      "tickets": 2,
+      "ball": 7,
+      "remaining": 7,
+      "previous": "e6fa1b3ee3a571a1602a88f2fe311633b8bd2e4863f383ed9c49052d7dd53a17",
+      "nonce": "8127b311abff47f4e2c12ab9a3c672adc97830ee33b90e64079866ab8283d234",
+      "lock": "1d72a1a0ecd2c0e6503f4d7ee5764080fc760a8f25514a8a93c00607375a88a5",
+      "retry": 0,
+      "proof": "1654e096fc3841134e6dd6353f8e4f8327e9a2d7acfbbb57ac544a5cd7e6579e"
+    },
+    {
+      "rank": 4,
+      "team": 1,
+      "name": "귤",
+      "tickets": 9,
+      "ball": 11,
+      "remaining": 12,
+      "previous": "1654e096fc3841134e6dd6353f8e4f8327e9a2d7acfbbb57ac544a5cd7e6579e",
+      "nonce": "e898a2840473b0046ac4bdbd7f870b05a0fa47ced72b8dfb7c92ef0e83483333",
+      "lock": "0b4bea142ce48638b709f422e0443a4973a08360afacc6337a84e6a18c44585b",
+      "retry": 0,
+      "proof": "1253ba33141b99daede5f8f8e9ba668cc3f25dbf0fcee4f20b52e385a2af792a"
+    },
+    {
+      "rank": 5,
+      "team": 2,
+      "name": "초코",
+      "tickets": 4,
+      "ball": 2,
+      "remaining": 5,
+      "previous": "1253ba33141b99daede5f8f8e9ba668cc3f25dbf0fcee4f20b52e385a2af792a",
+      "nonce": "876738329ebc92774270ab95c78d90e38b994d87d2466aa2948657a4202fd0c3",
+      "lock": "cff355b4c16580062274efd0f8af412eff1bbcce4ab8da7d5d812c4156fccc3f",
+      "retry": 0,
+      "proof": "7180a24f79d42525e7e6e31f37f97e70685853c846b4a07b0a1daacd1789a1d7"
+    },
+    {
+      "rank": 6,
+      "team": 1,
+      "name": "고양이",
+      "tickets": 2,
+      "ball": 1,
+      "remaining": 3,
+      "previous": "7180a24f79d42525e7e6e31f37f97e70685853c846b4a07b0a1daacd1789a1d7",
+      "nonce": "5360e395159fc7141665293520100e2d8d5b7f0820a71a53897626f3df34ec0e",
+      "lock": "261f0aeb81b1e15c7794c545bb0e0d820030732a24bae06c48b001bb9e6644b0",
+      "retry": 0,
+      "proof": "3ae5b04640dc348457f251dddf0cb0f69b5f4e38133230b4f9088d8230689c00"
+    }
+  ],
+  "proof": "3ae5b04640dc348457f251dddf0cb0f69b5f4e38133230b4f9088d8230689c00"
+}

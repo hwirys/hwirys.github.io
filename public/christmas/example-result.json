@@ -1,0 +1,96 @@
+{
+  "algorithm": "kurone-christmas-three-teams-v1",
+  "names": [
+    "쿠로네",
+    "눈송이",
+    "산타🎄",
+    "A\"B",
+    "é"
+  ],
+  "seed": "Christmas 2026\n🎁",
+  "teamCount": 3,
+  "teamSize": null,
+  "commitment": "cf09b9d9d7a171a132b0e0198078c8aafa58b55a93be6f6a444cc3f15e6947e1",
+  "winners": [
+    {
+      "rank": 1,
+      "ticket": 4,
+      "name": "A\"B",
+      "score": "30130be797a543d016aae8c2340a25916e88d56c1daa803e74698533e5543497"
+    },
+    {
+      "rank": 2,
+      "ticket": 1,
+      "name": "쿠로네",
+      "score": "3863f5d7e1ef97a7e21086a56f27f0736083b4b294db2485cec34acbc9a4b755"
+    },
+    {
+      "rank": 3,
+      "ticket": 5,
+      "name": "é",
+      "score": "610abd3e85f7e97351613e57c0e45d107c126a8ace9903486c6d1c2b316ee50c"
+    },
+    {
+      "rank": 4,
+      "ticket": 3,
+      "name": "산타🎄",
+      "score": "f13b55c0dc4c89905b2079e50c9dcba85cbd77703435fca3d3927ae428d2206c"
+    },
+    {
+      "rank": 5,
+      "ticket": 2,
+      "name": "눈송이",
+      "score": "f3310891ea64fa627168a8cdf7a0b6d207839da4da7c128dc7ed8521392b342a"
+    }
+  ],
+  "teams": [
+    {
+      "number": 1,
+      "name": "루돌프 팀",
+      "members": [
+        {
+          "rank": 1,
+          "ticket": 4,
+          "name": "A\"B",
+          "score": "30130be797a543d016aae8c2340a25916e88d56c1daa803e74698533e5543497"
+        },
+        {
+          "rank": 4,
+          "ticket": 3,
+          "name": "산타🎄",
+          "score": "f13b55c0dc4c89905b2079e50c9dcba85cbd77703435fca3d3927ae428d2206c"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "name": "눈꽃 팀",
+      "members": [
+        {
+          "rank": 2,
+          "ticket": 1,
+          "name": "쿠로네",
+          "score": "3863f5d7e1ef97a7e21086a56f27f0736083b4b294db2485cec34acbc9a4b755"
+        },
+        {
+          "rank": 5,
+          "ticket": 2,
+          "name": "눈송이",
+          "score": "f3310891ea64fa627168a8cdf7a0b6d207839da4da7c128dc7ed8521392b342a"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "name": "트리 팀",
+      "members": [
+        {
+          "rank": 3,
+          "ticket": 5,
+          "name": "é",
+          "score": "610abd3e85f7e97351613e57c0e45d107c126a8ace9903486c6d1c2b316ee50c"
+        }
+      ]
+    }
+  ]
+}

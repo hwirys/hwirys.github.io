@@ -1,0 +1,66 @@
+{
+  "algorithm": "kurone-christmas-quicknet-v5",
+  "kind": "setup",
+  "mode": "live",
+  "entries": [
+    [
+      "겨울밤",
+      5,
+      1
+    ],
+    [
+      "고양이",
+      2,
+      1
+    ],
+    [
+      "귤",
+      9,
+      1
+    ],
+    [
+      "리본",
+      3,
+      2
+    ],
+    [
+      "산타",
+      1,
+      2
+    ],
+    [
+      "생강쿠키",
+      1,
+      1
+    ],
+    [
+      "솜사탕",
+      5,
+      3
+    ],
+    [
+      "첫눈",
+      2,
+      3
+    ],
+    [
+      "초코",
+      4,
+      2
+    ]
+  ],
+  "quotas": [
+    3,
+    2,
+    1
+  ],
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 34982508,
+    "interval": 12
+  },
+  "stamp": "MIIE3zADAgEAMIIE1gYJKoZIhvcNAQcCoIIExzCCBMMCAQMxDTALBglghkgBZQMEAgEwgbgGCyqGSIb3DQEJEAEEoIGoBIGlMIGiAgEBBgkrBgEEAYO/MAIwMTANBglghkgBZQMEAgEFAAQgh5fr8TWCOTbnPAvmXASRjp8WNKxwrc7G0Jdi9+ChyL8CFQC8eym9Oe38SSHijQknV81j/cQKBxgPMjAyNjEyMjAwNzEzNDdaMAMCAQGgMqQwMC4xFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEVMBMGA1UEAxMMc2lnc3RvcmUtdHNhoIICFDCCAhAwggGWoAMCAQICFDoTVC8MkGHuvMFDL8uKjosqI4sMMAoGCCqGSM49BAMDMDkxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEgMB4GA1UEAxMXc2lnc3RvcmUtdHNhLXNlbGZzaWduZWQwHhcNMjUwNDA4MDY1OTQzWhcNMzUwNDA2MDY1OTQzWjAuMRUwEwYDVQQKEwxzaWdzdG9yZS5kZXYxFTATBgNVBAMTDHNpZ3N0b3JlLXRzYTB2MBAGByqGSM49AgEGBSuBBAAiA2IABOK2tmfISjYoNk/ZBYwgE6Bht9I5MvlkL9wcy/pir4dUijUf1MLsLHzQoOLK8qGAHfBOorKL1QNzOGqDXZvUA4udGfJ0xMr6oHwz7UyMFyLX4lvwBX9Ve7sJG5AKI9McXKNqMGgwDgYDVR0PAQH/BAQDAgeAMB0GA1UdDgQWBBSJ/XlDh8/QZUbDAkbHLHNbfbTrAzAfBgNVHSMEGDAWgBSY7AHvf7tR/9SVHm+KiJhTB4nOvzAWBgNVHSUBAf8EDDAKBggrBgEFBQcDCDAKBggqhkjOPQQDAwNoADBlAjA7abFf+imjtKshf1DLF9mklFykBXaBk6bUBnNH7atXLLpRzxhunbJsjDXdyQfhtxECMQDmo7wXI6SZim+Db/tk2qI/FHOfm+ooehVwgiq2kqrqXtO86rMDHFyU3tXBMbx775cxggHaMIIB1gIBATBRMDkxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEgMB4GA1UEAxMXc2lnc3RvcmUtdHNhLXNlbGZzaWduZWQCFDoTVC8MkGHuvMFDL8uKjosqI4sMMAsGCWCGSAFlAwQCAaCB/DAaBgkqhkiG9w0BCQMxDQYLKoZIhvcNAQkQAQQwHAYJKoZIhvcNAQkFMQ8XDTI2MTIyMDA3MTM0N1owLwYJKoZIhvcNAQkEMSIEIGEeEL05Zpo+QYCdsQ1uPpw32bXk4JpPBQxxi9HbcWPgMIGOBgsqhkiG9w0BCRACLzF/MH0wezB5BCCF+Se8B6tiysO0Q1bBDvyBssaIP9p6uebYcNnROs0FtzBVMD2kOzA5MRUwEwYDVQQKEwxzaWdzdG9yZS5kZXYxIDAeBgNVBAMTF3NpZ3N0b3JlLXRzYS1zZWxmc2lnbmVkAhQ6E1QvDJBh7rzBQy/Lio6LKiOLDDAKBggqhkjOPQQDAgRmMGQCMFdXFs2RMg4o+vy7nvJgAct37tq4dsW7Em8umisiIImageTszNWzhnmOa380Q396AQIwddjlfoV0ip0S1niokKshu9Ta1VLTYKvx1EJ9+MlnuESiCnV2UYf8W/7f7C+e691D",
+  "commitment": "e4d59a37ca7c8474f3fc1feceb6262be39663efca1ebeaa0a667edf5bf3694ff",
+  "winners": [],
+  "proof": "e4d59a37ca7c8474f3fc1feceb6262be39663efca1ebeaa0a667edf5bf3694ff"
+}

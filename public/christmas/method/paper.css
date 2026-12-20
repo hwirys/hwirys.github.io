@@ -1,0 +1,289 @@
+@font-face {
+  font-family: Article;
+  src: url('./Serif-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Article;
+  src: url('./Serif-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  color: #111;
+  background: white;
+  font:
+    17.5px/1.91 Article,
+    'Noto Serif CJK KR',
+    Batang,
+    serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-synthesis: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0 auto 4rem;
+  width: min(100% - 42px, 770px);
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+nav,
+.tools,
+footer {
+  font:
+    15px/1.7 system-ui,
+    sans-serif;
+  display: flex;
+  gap: 0.4rem 1.1rem;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 18px 0;
+  align-items: center;
+  color: #333;
+  margin: 0;
+}
+nav {
+  border-bottom: 1px solid #aaa;
+}
+nav a:first-child,
+footer a:first-child {
+  margin-right: auto;
+}
+footer,
+aside {
+  border-top: 1px solid #999;
+  margin-top: 2.7rem;
+}
+article {
+  margin: 3.1rem 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.6;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h1 {
+  text-align: center;
+  font-size: clamp(1.27rem, 3.65vw, 1.68rem);
+  margin: 0;
+}
+.subtitle,
+.english,
+.byline {
+  text-align: center;
+  text-indent: 0;
+  line-height: 1.65;
+  margin-top: 0.4rem;
+}
+.subtitle {
+  font-size: 1.13rem;
+}
+.english {
+  font-family: 'Times New Roman', serif;
+}
+.byline {
+  font-size: 0.88rem;
+  margin: 1.45rem 0 2.1rem;
+}
+h2 {
+  font-size: 1.32rem;
+  margin: 1.95rem 0 0.6rem;
+}
+h3 {
+  font-size: 1.05rem;
+  margin: 1.34rem 0 0.55rem;
+}
+p {
+  margin: 0.28rem 0 0;
+}
+article p {
+  text-indent: 1em;
+  text-align: justify;
+}
+article h3:first-of-type {
+  font-size: 1.07rem;
+  text-align: center;
+  letter-spacing: 0.3em;
+}
+.record,
+.note {
+  text-indent: 0;
+  text-align: left;
+  line-height: 1.62;
+  font-size: 0.89rem;
+  margin: 0.65rem 0 0;
+}
+.table,
+.equation {
+  overflow-x: auto;
+  max-width: 100%;
+}
+table {
+  min-width: 385px;
+  margin: 0 auto;
+  font-size: 0.92rem;
+  border-collapse: collapse;
+  border-block: 1.25px solid #111;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  margin: 1.2rem 0 0.5rem;
+  font-size: 0.92rem;
+  text-align: left;
+}
+td,
+th {
+  padding: 0.48rem 0.75rem;
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+}
+tbody > tr:first-child {
+  border-bottom: 1px solid #555;
+}
+th:first-child {
+  text-align: left;
+}
+.table {
+  margin-bottom: 1.15rem;
+}
+figure {
+  margin: 1rem 0;
+}
+.equation {
+  padding: 0.5rem 0;
+}
+math {
+  font-family: 'Latin Modern Math', 'STIX Two Math', 'Cambria Math', math;
+  letter-spacing: normal;
+}
+.equation math {
+  min-width: max-content;
+  margin-inline: auto;
+  font-size: 1.1em;
+}
+summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #444;
+  line-height: 1.6;
+}
+figcaption summary {
+  text-align: right;
+  margin: 0;
+  font:
+    13px/1.65 system-ui,
+    sans-serif;
+}
+pre,
+code {
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+  font:
+    0.86em/1.6 ui-monospace,
+    monospace;
+}
+.record code {
+  display: block;
+  user-select: all;
+}
+pre {
+  padding: 0.85rem;
+  white-space: pre-wrap;
+  background: #f5f5f5;
+  max-height: 42vh;
+  overflow: auto;
+}
+aside {
+  font-size: 0.95rem;
+}
+aside button {
+  margin-top: 0.55rem;
+  border: 1px solid #777;
+  color: #111;
+  padding: 0.47rem 0.66rem;
+  background: white;
+  cursor: pointer;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+aside details {
+  margin: 0.6rem 0;
+}
+.failed,
+[data-result='error'] #calc {
+  color: #991821;
+}
+@media (max-width: 620px) {
+  :root {
+    font-size: 16px;
+    line-height: 1.84;
+  }
+  body {
+    width: calc(100% - 34px);
+  }
+  nav {
+    gap: 14px;
+    font-size: 14px;
+  }
+  article {
+    margin-top: 2.3rem;
+  }
+  article p {
+    text-align: left;
+  }
+  p.english,
+  p.byline,
+  p.subtitle {
+    text-align: center;
+  }
+  .english,
+  .byline {
+    font-size: 14px;
+  }
+  td,
+  th {
+    padding: 0.4rem 0.33rem;
+    font-size: 13.5px;
+  }
+  h2 {
+    font-size: 1.22rem;
+  }
+  .equation math {
+    font-size: 1em;
+  }
+}
+@media print {
+  nav,
+  footer,
+  aside,
+  figcaption,
+  #integrity-alert {
+    display: none;
+  }
+  body {
+    font-size: 11pt;
+    width: 100%;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  figure,
+  table {
+    break-inside: avoid;
+  }
+}

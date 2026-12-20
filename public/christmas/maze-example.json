@@ -1,0 +1,124 @@
+{
+  "algorithm": "kurone-christmas-quicknet-v5",
+  "kind": "result",
+  "mode": "live",
+  "entries": [
+    [
+      "겨울밤",
+      5,
+      1
+    ],
+    [
+      "고양이",
+      2,
+      1
+    ],
+    [
+      "귤",
+      9,
+      1
+    ],
+    [
+      "리본",
+      3,
+      2
+    ],
+    [
+      "산타",
+      1,
+      2
+    ],
+    [
+      "생강쿠키",
+      1,
+      1
+    ],
+    [
+      "솜사탕",
+      5,
+      3
+    ],
+    [
+      "첫눈",
+      2,
+      3
+    ],
+    [
+      "초코",
+      4,
+      2
+    ]
+  ],
+  "quotas": [
+    1,
+    1,
+    1
+  ],
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 34984047,
+    "interval": 60
+  },
+  "stamp": "MIIE4DADAgEAMIIE1wYJKoZIhvcNAQcCoIIEyDCCBMQCAQMxDTALBglghkgBZQMEAgEwgbgGCyqGSIb3DQEJEAEEoIGoBIGlMIGiAgEBBgkrBgEEAYO/MAIwMTANBglghkgBZQMEAgEFAAQgmLGeJsK61XLRGA++KKwfvH++Se0Qxm9f+wEz7Kwjl34CFQC+PuECEqJ4liYl87aADY+Ukn6KcRgPMjAyNjEyMjAwODMwNDNaMAMCAQGgMqQwMC4xFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEVMBMGA1UEAxMMc2lnc3RvcmUtdHNhoIICFDCCAhAwggGWoAMCAQICFDoTVC8MkGHuvMFDL8uKjosqI4sMMAoGCCqGSM49BAMDMDkxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEgMB4GA1UEAxMXc2lnc3RvcmUtdHNhLXNlbGZzaWduZWQwHhcNMjUwNDA4MDY1OTQzWhcNMzUwNDA2MDY1OTQzWjAuMRUwEwYDVQQKEwxzaWdzdG9yZS5kZXYxFTATBgNVBAMTDHNpZ3N0b3JlLXRzYTB2MBAGByqGSM49AgEGBSuBBAAiA2IABOK2tmfISjYoNk/ZBYwgE6Bht9I5MvlkL9wcy/pir4dUijUf1MLsLHzQoOLK8qGAHfBOorKL1QNzOGqDXZvUA4udGfJ0xMr6oHwz7UyMFyLX4lvwBX9Ve7sJG5AKI9McXKNqMGgwDgYDVR0PAQH/BAQDAgeAMB0GA1UdDgQWBBSJ/XlDh8/QZUbDAkbHLHNbfbTrAzAfBgNVHSMEGDAWgBSY7AHvf7tR/9SVHm+KiJhTB4nOvzAWBgNVHSUBAf8EDDAKBggrBgEFBQcDCDAKBggqhkjOPQQDAwNoADBlAjA7abFf+imjtKshf1DLF9mklFykBXaBk6bUBnNH7atXLLpRzxhunbJsjDXdyQfhtxECMQDmo7wXI6SZim+Db/tk2qI/FHOfm+ooehVwgiq2kqrqXtO86rMDHFyU3tXBMbx775cxggHbMIIB1wIBATBRMDkxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEgMB4GA1UEAxMXc2lnc3RvcmUtdHNhLXNlbGZzaWduZWQCFDoTVC8MkGHuvMFDL8uKjosqI4sMMAsGCWCGSAFlAwQCAaCB/DAaBgkqhkiG9w0BCQMxDQYLKoZIhvcNAQkQAQQwHAYJKoZIhvcNAQkFMQ8XDTI2MTIyMDA4MzA0M1owLwYJKoZIhvcNAQkEMSIEIDCGj+5CqqzfKPR2ONj4ueW/w/WkEtr3ZK4+95CwU+DUMIGOBgsqhkiG9w0BCRACLzF/MH0wezB5BCCF+Se8B6tiysO0Q1bBDvyBssaIP9p6uebYcNnROs0FtzBVMD2kOzA5MRUwEwYDVQQKEwxzaWdzdG9yZS5kZXYxIDAeBgNVBAMTF3NpZ3N0b3JlLXRzYS1zZWxmc2lnbmVkAhQ6E1QvDJBh7rzBQy/Lio6LKiOLDDAKBggqhkjOPQQDAgRnMGUCMCe4mhZ1lNzTcmIrmSMqc0mkUIcfxOrxO01fE7ZS9poqoeJyahCqf55U1rgMWWWH8QIxAOoKTW1XeMzJZuqFxCL0QHJhwI9frv+mO5A/OEAiloBQ6ieGlUYPXAneZrpuIb6kmw==",
+  "commitment": "025d7a0234331921fd764114db0c365527d621602aa32ba326d4b4a11e4d7681",
+  "winners": [
+    {
+      "rank": 1,
+      "team": 1,
+      "name": "겨울밤",
+      "tickets": 5,
+      "ball": 2,
+      "remaining": 17,
+      "previous": "025d7a0234331921fd764114db0c365527d621602aa32ba326d4b4a11e4d7681",
+      "nonce": "f203b42344fbf5250f0e7409d3260b82615b8b9652c7411d8e316b4b7d93626d",
+      "lock": "1388ea5e91e8ab5b970295fe73d6f2d6a8fd12ce9cf4f98f2f1be62ac2e8ca5d",
+      "retry": 0,
+      "proof": "c8673a3df14c3318d2137da8d88561bb01019ba59ed5d64298cfce627613df50",
+      "pulse": {
+        "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+        "round": 34984047,
+        "signature": "b69c51de2c1127e0357e4a3959193008746eb3b439841b8ece1f02b64dfd522afab80cc83725ddb7c8ef15d90db348d2",
+        "randomness": "2ef07c0fc9d14689a9dff08d7b3e57f8d7e9b0ae73d2bcd63e6132317e5c9d8c"
+      }
+    },
+    {
+      "rank": 2,
+      "team": 2,
+      "name": "초코",
+      "tickets": 4,
+      "ball": 8,
+      "remaining": 8,
+      "previous": "c8673a3df14c3318d2137da8d88561bb01019ba59ed5d64298cfce627613df50",
+      "nonce": "1d2e4f7855f1f941538d89f9f196d5f36d6b277237e85819530d4f0595258fe6",
+      "lock": "2e678f76a0f1d984e8b29b6c059318191bc517a765bcb954fa0f891b9af08f33",
+      "retry": 0,
+      "proof": "f4628d8ddfd678671cece90920eb727dcd017ba31e1036a435af178b3cc946bb",
+      "pulse": {
+        "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+        "round": 34984067,
+        "signature": "a1bb7b6ae352fa170a50bc02ab78e2d9129433319c540c7c8bb034775c80375f9952e472f370e2335f12cb26b807ba91",
+        "randomness": "59621090a6a128e27fc1825918329d288f6dd16caa78a4223e4f85d30770dc43"
+      }
+    },
+    {
+      "rank": 3,
+      "team": 3,
+      "name": "솜사탕",
+      "tickets": 5,
+      "ball": 5,
+      "remaining": 7,
+      "previous": "f4628d8ddfd678671cece90920eb727dcd017ba31e1036a435af178b3cc946bb",
+      "nonce": "0b03ddcae12c9acaafe1efdcd736a5bd11f7c000f4d74f0d1e47eea53fdff189",
+      "lock": "010b3dd62229d81e80b6d30d8b7f57e1ee6c90311521664cfe1344b7c3a41594",
+      "retry": 0,
+      "proof": "50a8021547ce5cb22bc301f5ea80114b404e1c70c7fc3c3385f09af1fe860c0c",
+      "pulse": {
+        "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+        "round": 34984087,
+        "signature": "92dcb62900bfdf77636ec0933c53d018d3948df4e156462390d03babadbc56ea61394dbed9199ba9d8f7305cf9b2732b",
+        "randomness": "0c00f27a200b2d7163b5de502ce1fc18ee674043f0c9144a3327d196c0288585"
+      }
+    }
+  ],
+  "proof": "50a8021547ce5cb22bc301f5ea80114b404e1c70c7fc3c3385f09af1fe860c0c"
+}

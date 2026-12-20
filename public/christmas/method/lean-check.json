@@ -1,0 +1,41 @@
+{
+  "version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "command": "lean -DwarningAsError=true Uniform.lean",
+  "checks": [
+    "'Christmas.xorExactlyOne' depends on axioms: [propext, Quot.sound]",
+    "'Christmas.fairBall' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.fairAuthor' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.fairWithRetries' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.implementation' depends on axioms: [propext]",
+    "'Christmas.k6Fair' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.rejectBound' depends on axioms: [propext, Quot.sound]",
+    "'Christmas.teamOne' depends on axioms: [propext]",
+    "'Christmas.teamTwo' depends on axioms: [propext]",
+    "'Christmas.teamThree' depends on axioms: [propext]",
+    "'Christmas.firstReservation' does not depend on any axioms",
+    "'Christmas.programFair' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.acceptedOrPending' depends on axioms: [propext]",
+    "'Christmas.weightedRoster' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.ownerInterval' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.independentTeams' depends on axioms: [propext, Quot.sound]",
+    "'Christmas.dependentInputs' depends on axioms: [propext, Quot.sound]",
+    "'Christmas.firstEligible' depends on axioms: [propext]",
+    "'Christmas.maximumAccepted' depends on axioms: [propext]",
+    "'Christmas.minimumRejected' depends on axioms: [propext, Quot.sound]",
+    "'Christmas.k6Optimal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.zeroErrorOptimal' depends on axioms: [propext]",
+    "'Christmas.fullDomainRequiresDivisibility' does not depend on any axioms",
+    "'Christmas.decemberInputs' does not depend on any axioms",
+    "'Christmas.anyExactMethod' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Christmas.optimalAmongFunctions' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "hashes": {
+    "Uniform.lean": "53b4d27bd7522f38c3d83b69797651271d9ef16a1e3d7c640576cb22b496d35c",
+    "report.tex": "bcd678ae08bb2ce629e0031f667c239db0bc0fffe6c3a100c312107bde85e680",
+    "report.pdf": "400c75646b26ac8d8b2228ad39beb60e0c90ebbee5632b6a28ae59cf2b4c46db",
+    "../team-example.csv": "c09fcbfb65403d5a67cd4208f7216620c6ced862fee5c0e1f28b54df5dffd220",
+    "../dual-example.json": "0148a8fc42ec0027701cf8ef1653640a1496e2059be272b3300fd30a394059a6",
+    "../sources-example.json": "33fb670dbdea27d6cf7164a1a759fcdf1b0e619c850f4cee7d31d28385d78a9e",
+    "../mixed-example.json": "23a51aa186f2db87b5fc4721f78e25473214620feb827eb06376afc09b0ea46e"
+  }
+}

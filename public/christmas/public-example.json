@@ -1,0 +1,145 @@
+{
+  "algorithm": "kurone-christmas-quicknet-v4",
+  "kind": "result",
+  "mode": "live",
+  "entries": [
+    [
+      "겨울밤",
+      5,
+      1
+    ],
+    [
+      "고양이",
+      2,
+      1
+    ],
+    [
+      "귤",
+      9,
+      1
+    ],
+    [
+      "리본",
+      3,
+      2
+    ],
+    [
+      "산타",
+      1,
+      2
+    ],
+    [
+      "생강쿠키",
+      1,
+      1
+    ],
+    [
+      "솜사탕",
+      5,
+      3
+    ],
+    [
+      "첫눈",
+      2,
+      3
+    ],
+    [
+      "초코",
+      4,
+      2
+    ]
+  ],
+  "quotas": [
+    3,
+    2,
+    1
+  ],
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 34981566,
+    "signature": "ac41719cbd4647eb02066b395dc350e512bde7951d032fd76a9ec4dac7fb0adb8d408022fc3d81f62e6cfe5405d73ca4",
+    "randomness": "bc9a1506bf7753299602879ce0d426b9a3d20ec5d5e75101af78785b7111bdd3"
+  },
+  "commitment": "3abc3c1835c067ad79d20cf8778a368b4ca999caa4ab8666fa96d188a0ea2aad",
+  "winners": [
+    {
+      "rank": 1,
+      "team": 1,
+      "name": "생강쿠키",
+      "tickets": 1,
+      "ball": 17,
+      "remaining": 17,
+      "previous": "3abc3c1835c067ad79d20cf8778a368b4ca999caa4ab8666fa96d188a0ea2aad",
+      "nonce": "7988aec8c9350247aa585337d0a9865de3bfe2b42d22c60c6f21cfaa7575b153",
+      "lock": "f359f90863f5afe19c0334be07cf8f4097df766ab4cd3718b88d86e4cef53455",
+      "retry": 0,
+      "proof": "0cd901de829c02dd52ad8a73ce1d3705a473d1d5ae7f9c475f1976b6205a7586"
+    },
+    {
+      "rank": 2,
+      "team": 2,
+      "name": "리본",
+      "tickets": 3,
+      "ball": 2,
+      "remaining": 8,
+      "previous": "0cd901de829c02dd52ad8a73ce1d3705a473d1d5ae7f9c475f1976b6205a7586",
+      "nonce": "7b3db2b5046cebe28e5d5a1f593aad2fde813c92f01bbaa1267e0a73d1113e2f",
+      "lock": "a99383849caa9bf173781e6f61f74909482a4afa8c8000f38033eb22a0704467",
+      "retry": 0,
+      "proof": "0aa0ab3bdff24132c3b33b4a25c0513f9378cf950a4ede448a113ae1b152a5fa"
+    },
+    {
+      "rank": 3,
+      "team": 3,
+      "name": "솜사탕",
+      "tickets": 5,
+      "ball": 3,
+      "remaining": 7,
+      "previous": "0aa0ab3bdff24132c3b33b4a25c0513f9378cf950a4ede448a113ae1b152a5fa",
+      "nonce": "3f6199ba653c6ce640ee406b9e504f08c46bfaf5bf25df2b6601d24e04975aa8",
+      "lock": "69dbd92137d42c41bc51e09ec9aae6c1141e7ec2023057bd0eaa86d83949bae8",
+      "retry": 0,
+      "proof": "933cc379971ebb51417a146ae7c280cbbbd922a11148a0054f935b1cce4cfcad"
+    },
+    {
+      "rank": 4,
+      "team": 1,
+      "name": "겨울밤",
+      "tickets": 5,
+      "ball": 2,
+      "remaining": 16,
+      "previous": "933cc379971ebb51417a146ae7c280cbbbd922a11148a0054f935b1cce4cfcad",
+      "nonce": "7f4d9b93d4bf01edf95c64715ca270619ca72c725cc329dbf974ecfa0865603e",
+      "lock": "2757feb370c47a046e12188051bfba325330f5fb5d181eea8204687e57d47a6f",
+      "retry": 0,
+      "proof": "08f32523484fa430a0301ca97ec7f0d9c7d102f523c6f358a2ae10af6acedec7"
+    },
+    {
+      "rank": 5,
+      "team": 2,
+      "name": "초코",
+      "tickets": 4,
+      "ball": 5,
+      "remaining": 5,
+      "previous": "08f32523484fa430a0301ca97ec7f0d9c7d102f523c6f358a2ae10af6acedec7",
+      "nonce": "0bf3bb628c83af9c74ded4f16a676fe6d5c1cffcd5e6be48e364f76a506cf4de",
+      "lock": "7b66716af25587dbc16744dabd86972c6478e99cfc9efa7b5408855819de48d0",
+      "retry": 0,
+      "proof": "78a4e3e0db2e959dd6cbb1b48663beadd08d920d2f8abf01e218ab76501bac63"
+    },
+    {
+      "rank": 6,
+      "team": 1,
+      "name": "귤",
+      "tickets": 9,
+      "ball": 6,
+      "remaining": 11,
+      "previous": "78a4e3e0db2e959dd6cbb1b48663beadd08d920d2f8abf01e218ab76501bac63",
+      "nonce": "62acc5da19c2e072f9ed4429a64c2dc76ae3f48c2a2a2bf87bd4f90f5514e04d",
+      "lock": "2d1334b8e4315d017bdedcd016c0b4e68ff568b9d44d9517dc2e075c65e81393",
+      "retry": 0,
+      "proof": "bd4311f7c220303055e575e1e270d59201aa5933434027f898c0f3ad84d9dd2c"
+    }
+  ],
+  "proof": "bd4311f7c220303055e575e1e270d59201aa5933434027f898c0f3ad84d9dd2c"
+}
