@@ -45,9 +45,9 @@
   ],
   "hashes": {
     "Uniform.lean": "e4a71fb38664a35c7767e8ccf9c0bbdd39b421aeffb68b91173be807ba80c54f",
-    "report.tex": "ec71b12f5b092e1ca1003be7976ce993fd7caaf91cf1e381cc352d12a72287e9",
-    "report.pdf": "1296e0a5a4100926d5cf8bce04852f41ac0a64dffe81249f5ff139ba2a070f27",
-    "deployment-example.json": "d58a2dbaa4aaec0e806b15db834b07f8161512c7ad247e27a9849cf63cc9b918",
+    "report.tex": "3bd3a502ab17e358f1b04d5a8780e163932790fc021537d04b0f80ae10d8e41f",
+    "report.pdf": "19cc610a83ac4e93af543593ddba4af9f266bebef19719e0423aa5c6e93a31d0",
+    "deployment-example.json": "12dc909cecd31562aebb31a6890de0e098488e44c8598eaef334e7bc083a21f8",
     "capture-example.json": "be899c7c75da1db0c367716af5e45d8d8f42e9a08395022239bf9551f176a44a",
     "closing-example.json": "ca290273af2c8c9bda80cab484faaeac36896fb12cc98acaf00653f499d98de9",
     "../team-example.csv": "c09fcbfb65403d5a67cd4208f7216620c6ced862fee5c0e1f28b54df5dffd220",

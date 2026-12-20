@@ -41,10 +41,10 @@ async function load(folder) {
   for (const [id, listed] of [...board].sort((a, b) => a[0] - b[0])) {
     const post = await read('local/a' + id + '.json');
     assert.equal(post.id, id);
-    assert.equal(post.status, 'loaded');
     assert.equal(listed, inventory.find((p) => p.id === id)?.expected);
-    assert.equal(listed, post.total);
-    assert.equal(listed, post.comments.length);
+    assert.equal(listed, post.total, '게시판과 본문의 댓글 수가 다릅니다.');
+    assert.equal(listed, post.comments?.length, '표시된 댓글 수와 수집한 댓글 수가 다릅니다.');
+    assert.equal(post.status, 'loaded', '마지막 댓글까지 수집하지 못했습니다.');
     const sample = id === 740;
     if (sample) assert.match(post.heading, /예시/);
     let invalid = 0,

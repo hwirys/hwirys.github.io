@@ -1,6 +1,6 @@
 import { compareCaptures } from '../coverage.mjs';
 import { checkEvidence } from '../registry.mjs';
-import { checkHistory } from '../publication.mjs';
+import { checkHistory, checkPushes } from '../publication.mjs';
 import { verifyMeasurements } from '../deployment.mjs';
 import { TEAM_NAMES } from '../teams.mjs';
 import { renderCalculation } from '../calculation.mjs';
@@ -29,6 +29,36 @@ const digest = async (data) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (b) => b.toString(16).padStart(2, '0')).join(
     '',
   );
+
+async function currentState(baseline) {
+  if (location.origin !== 'https://unnie.best') return;
+  const status = $('running-edition');
+  status.hidden = false;
+  status.textContent = '현재 배포 기록과 공식 예약을 대조하고 있습니다.';
+  try {
+    const { readOfficial } = await import('../registry-client.mjs');
+    const { summary, book, observed } = await readOfficial(AbortSignal.timeout(36000));
+    check(summary.id === baseline.evidence, '제9판 마감 명단');
+    const version = observed.edition;
+    status.textContent =
+      '현재 제' +
+      version +
+      '판의 서버 버전과 마감 명단이 배포 기록과 일치합니다. ' +
+      (observed.bundle === baseline.bundle
+        ? '서버 코드의 지문도 논문의 제9판과 같습니다. '
+        : '서버 코드의 지문은 논문의 제9판과 다릅니다. ') +
+      '공식 예약 ' +
+      Number(!!book.first) +
+      '건, 발표 ' +
+      book.reveals.length +
+      '건.';
+    status.dataset.result = 'ok';
+  } catch (error) {
+    status.classList.add('failed');
+    status.dataset.result = 'error';
+    status.textContent = '현재 서버 대조 미완료. ' + error.message;
+  }
+}
 
 async function online(record) {
   $('remote').textContent = '외부 원본과 보관본을 대조하고 있습니다.';
@@ -94,10 +124,20 @@ async function calculate() {
   const remainders = roster.total.map((n) => Number((1n << 160n) % BigInt(n)));
   check(remainders.join(',') === '76,9,52', '표 1 최소 거절 수');
   const releases = await checkHistory(JSON.parse(decode(await bytes('../publication.json'))));
-  const compared = await verifyMeasurements(JSON.parse(files['deployment-example.json']), releases.slice(0, 7));
-  const seventh = compared.at(-1);
+  const pushes = checkPushes(JSON.parse(decode(await bytes('../pushes.json'))), releases);
+  const compared = await verifyMeasurements(JSON.parse(files['deployment-example.json']), releases.slice(0, 9), pushes);
+  const closing = compared.at(-1);
   check(before.total === 242 && before.example === 3 && before.images === 239, '마감 전 수집 내역');
-  check(seventh.bytes === 703706 && files['report.tex'].includes(seventh.bundle), '제7판 서버 코드');
+  check(
+    closing.bytes === 715179 &&
+      closing.evidence === roster.id &&
+      closing.count === 0 &&
+      closing.deployed - closing.pushed === 13113 &&
+      files['report.tex'].includes(closing.bundle) &&
+      files['report.tex'].includes(closing.commit),
+    '제9판 명단과 서버 코드',
+  );
+  void currentState(closing);
   $('comparison').textContent =
     '제6절 검산 결과. 재수집으로 빠졌던 ' +
     delta.recovered +
@@ -116,7 +156,7 @@ async function calculate() {
     '개입니다. 표 1의 최소 거절 수는 ' +
     remainders.join(', ') +
     '입니다. ' +
-    '제6판과 제7판의 서버 관측 서명, 시각 증명과 논문에 기재된 코드 지문이 일치합니다.';
+    '제6판부터 제9판까지 배포 기록 4건을 확인했습니다. 제9판의 커밋과 서버 코드 지문이 논문과 일치합니다.';
   const source = files['Uniform.lean'];
   const names = [...source.matchAll(/^#print axioms (\w+)$/gm)].map((m) => m[1]);
   check(

@@ -1,11 +1,13 @@
 import { checkCapture, compareCaptures, describeComparison } from '../public/christmas/coverage.mjs';
-import { checkHistory } from '../public/christmas/publication.mjs';
+import { checkHistory, checkPushes } from '../public/christmas/publication.mjs';
 import { verifyMeasurements, compareExecution } from '../public/christmas/deployment.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { watchCode, firstRelease } from '../public/christmas/beacon.mjs';
 import { audit, through, LiveDraw, matchSetup, rangesAt } from '../public/christmas/live.mjs';
 import { splitTeamSheet, teamRoster } from '../public/christmas/roster.mjs';
@@ -186,6 +188,58 @@ test('paper section 6 detects a deleted row, padded count, substituted comment r
     await assert.rejects(checkCapture(altered));
   }
 });
+test('the collector stops before publication on a partial page or a same-size content change', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'kurone-collector-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const href = 'https://example.invalid/31686587/articles/740';
+  const comments = Array.from({ length: 18 }, (_, i) => ({ id: i + 1, text: 'test ' + i }));
+  async function save(folder, rows) {
+    const put = (name, value) => writeFile(join(root, folder, name + '.json'), JSON.stringify(value));
+    await mkdir(join(root, folder, 'local'), { recursive: true });
+    await put('current', {
+      rows: [
+        { label: '[이벤트 참여]', href },
+        { label: '[18]', href },
+      ],
+    });
+    await put('current2', { rows: [] });
+    await put('local/inventory', [{ id: 740, expected: 18 }]);
+    await put('local/digests', []);
+    await put('local/a740', {
+      id: 740,
+      total: 18,
+      heading: '예시',
+      status: rows.length === 18 ? 'loaded' : 'partial',
+      comments: rows,
+    });
+  }
+  const output = join(root, 'result.json');
+  const run = () =>
+    spawnSync(
+      process.execPath,
+      [
+        '--import',
+        'data:text/javascript,' + encodeURIComponent('globalThis.fetch = () => { throw Error("offline"); };'),
+        'scripts/christmas-capture.mjs',
+        join(root, 'after'),
+        output,
+        join(root, 'before'),
+      ],
+      { encoding: 'utf8' },
+    );
+  await save('before', comments);
+  await save('after', comments.slice(0, 10));
+  const partial = run();
+  assert.notEqual(partial.status, 0);
+  assert.match(partial.stderr, /표시된 댓글 수와 수집한 댓글 수/);
+  await save('after', [...comments.slice(0, 17), { ...comments[17], text: 'changed' }]);
+  const changed = run();
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stdout, /removed 0 changed 1 new 0/);
+  assert.match(changed.stderr, /댓글의 삭제 또는 변경/);
+  await assert.rejects(access(output), { code: 'ENOENT' });
+});
+
 test('closing records distinguish an incomplete page from one additional comment and bind the paper totals', async () => {
   const before = await example('method/capture');
   const after = await example('method/closing');
@@ -221,18 +275,29 @@ test('closing records distinguish an incomplete page from one additional comment
 
 test('replay the external deployment observations and detect a different running version, release or journal', async () => {
   const records = await example('method/deployment');
-  const trail = await checkHistory(JSON.parse(await file('publication.json')).slice(0, 7));
-  const series = await verifyMeasurements(records, trail);
+  const editions = await checkHistory(JSON.parse(await file('publication.json')));
+  const trail = editions.slice(0, 9);
+  const pushes = checkPushes(JSON.parse(await file('pushes.json')), editions);
+  const series = await verifyMeasurements(records, trail, pushes);
   const last = series.at(-1);
-  assert.ok(tex.includes(last.bundle));
+  assert.ok(tex.includes(last.bundle) && tex.includes(last.commit));
+  assert.ok(html.includes(last.bundle) && html.includes(last.commit));
+  assert.equal(last.deployed - last.pushed, 13113);
+  assert.equal(last.count, 0);
+  assert.equal(trail.at(-1).body.files.filter(([name]) => name.startsWith('public/christmas/')).length, 100);
+  if (editions.length > 9) {
+    const prior = pushes.find((row) => row.edition === 9);
+    assert.equal(prior.commit, last.commit);
+    assert.equal(prior.at, last.pushed);
+  }
   assert.deepEqual(
     series.map((m) => m.bytes),
-    [692942, 703706],
+    [692942, 703706, 712637, 715179],
   );
   const version = { id: last.id, timestamp: new Date(last.created).toISOString() };
   const summary = { id: last.evidence };
   const log = { count: 0, entries: [] };
-  assert.equal(compareExecution(series, version, summary, log).edition, 7);
+  assert.equal(compareExecution(series, version, summary, log).edition, 9);
   assert.throws(() => compareExecution(series, { ...version, id: series[0].id }, summary, log));
   assert.throws(() => compareExecution(series, version, { id: 'a'.repeat(64) }, log));
   const recorded = [{ ...last, count: 1, head: 'a'.repeat(64) }];
@@ -246,6 +311,9 @@ test('replay the external deployment observations and detect a different running
     (r) => r.reverse(),
     (r) => r.pop(),
     (r) => r[0].body.bytes++,
+    (r) => (r.at(-1).body.bundle = r[0].body.bundle),
+    (r) => (r.at(-1).body.evidence = r[0].body.evidence),
+    (r) => (r.at(-1).body.commit = r[0].body.commit),
     (r) => r[1].body.pushed++,
     (r) => (r[1].body.id = r[0].body.id),
     (r) => (r[1].body.bundle = 'c'.repeat(64)),

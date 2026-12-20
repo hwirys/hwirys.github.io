@@ -195,6 +195,7 @@ const html =
 <p id="calc" role="status">저장된 명단과 공개 서명을 확인하고 있습니다.</p>
 <button type="button" id="archive-example" hidden>이 실험의 오프라인 검산본 저장</button>
 <p id="comparison" class="note"></p>
+<p id="running-edition" class="note" role="status" hidden></p>
 <p id="proof-state" class="note"></p><p id="remote" class="note"></p>
 <details><summary>검산 내역과 Lean 코드 전문</summary>
 <p class="note" id="detail"></p><pre id="checks"></pre><pre id="source"></pre></details>
@@ -208,7 +209,9 @@ const html =
 <li><a href="../verify.py" download>Python 검증기</a></li>
 <li><a href="./capture-example.json" download>마감 전 댓글 수집 기록</a></li>
 <li><a href="./closing-example.json" download>마감 후 댓글 수집과 재수집 기록</a></li>
-<li><a href="./deployment-example.json" download>제6판과 제7판 배포 기록</a></li></ul>
+<li><a href="./deployment-example.json" download>제6판부터 제9판까지의 배포 기록</a></li>
+<li><a href="https://github.com/hwirys/hwirys.github.io/commit/e6e164deae1875bbd46bbad3383e4ad31c596f99">제9판 소스 변경 내역</a></li>
+<li><a href="https://github.com/hwirys/hwirys.github.io/tree/christmas-receipts/deployments">배포 후 관측 기록</a></li></ul>
 </aside></main>
 <footer><a href="../#official">공식 기록 자동 검증</a><a href="../#example">예시의 공 번호 보기</a></footer>
 </body></html>

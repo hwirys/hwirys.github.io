@@ -20,7 +20,7 @@ import { replayOfficial } from '../public/christmas/official-replay.mjs';
 import { reviewServer } from '../public/christmas/server-check.mjs';
 import { TEAM_NAMES } from '../public/christmas/teams.mjs';
 
-const pinned = '71206c4aa94b934b4c5383e00e2d8b89119d31cc238c1fcab4f8b6ddeeab210e';
+const pinned = '9f304ae10d543a6a872694de62507fffbd07459084109a8c2666f8bcd654db92';
 const $ = (name) => document.getElementById(name);
 const when = (at) => new Date(at + 32400000).toISOString().slice(0, 19).replace('T', ' ') + ' KST';
 function row(title, content) {
@@ -64,7 +64,8 @@ async function verify() {
   try {
     const file = await bytes(baseURL + 'publication.json');
     const trail = await checkHistory(read(file));
-    if (trail[6]?.hash !== pinned) throw new Modification('이 검증본에 보관된 제7판과 연결되지 않습니다.');
+    if (trail.length < 10) throw new Modification('독립 검증본이 발행되기 전의 판이 전달됐습니다.');
+    if (trail[8]?.hash !== pinned) throw new Modification('이 검증본에 보관된 마감 명단 제9판과 연결되지 않습니다.');
     const { body } = trail.at(-1);
     const prior = await previousEdition(trail, file);
     const endpoint = treeURL + '&edition=' + body.edition;
