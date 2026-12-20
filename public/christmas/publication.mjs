@@ -106,6 +106,19 @@ export async function compareTree(tree, body, file) {
 
 export async function compareSite(body, get, lanes = 5) {
   const list = body.files.filter((row) => row[0].startsWith(prefix));
+  return compareFiles(list, (path) => get(sitePath(path)), '배포 파일', lanes);
+}
+
+// The public CDN is independent of this origin. Only listed paths can be checked without a Git tree.
+export const rawBase = 'https://raw.githubusercontent.com/' + repository + '/refs/heads/' + branch + '/';
+export async function compareOriginals(body, publication, get) {
+  const list = body.files.filter((row) => row[3]);
+  list.unshift([fingerprintFile, await sum(publication)]);
+  const fetchPath = (name) => get(rawBase + name + '?edition=' + body.edition);
+  return compareFiles(list, fetchPath, 'GitHub 원본', 4);
+}
+
+async function compareFiles(list, get, label, lanes) {
   let position = 0;
   const mismatch = [],
     missing = [];
@@ -114,17 +127,17 @@ export async function compareSite(body, get, lanes = 5) {
       while (position < list.length) {
         const [path, digest] = list[position++];
         try {
-          const bytes = await get(sitePath(path));
-          if ((await sum(bytes)) !== digest) mismatch.push(path.slice(prefix.length));
+          const bytes = await get(path);
+          if ((await sum(bytes)) !== digest) mismatch.push(path.replace(prefix, ''));
         } catch (e) {
-          if (e instanceof Modification) mismatch.push(path.slice(prefix.length));
-          else missing.push(path.slice(prefix.length));
+          if (e instanceof Modification) mismatch.push(path.replace(prefix, ''));
+          else missing.push(path);
         }
       }
     }),
   );
-  requireMatch(mismatch.length === 0, '배포 파일 차이 (' + mismatch.slice(0, 5).join(', ') + ')');
-  if (missing.length) throw Error(missing.length + '개 파일을 받지 못했습니다.');
+  requireMatch(mismatch.length === 0, label + ' 차이 (' + mismatch.slice(0, 5).join(', ') + ')');
+  if (missing.length) throw Error(label + ' 중 ' + missing.length + '개를 받지 못했습니다.');
   return list.length;
 }
 

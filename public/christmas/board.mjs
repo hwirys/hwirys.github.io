@@ -92,6 +92,7 @@ export class Board {
     this.blend = 1;
     this.escaped = [];
     this.highlight = null;
+    this.leaderName = null;
     this.camera = new Chase();
     this.recording = null;
     this.run = this.plan = this.shower = null;
@@ -323,7 +324,7 @@ export class Board {
     data.passes = String(camera.passes);
     data.follow = camera.lock ? String(camera.lock.id) : '';
     data.camera = this.closeup ? 'finish' : camera.lock ? 'pinned' : 'leader';
-    if (!this.arrived || this.elapsed < 0.3) this.camera.mark(c, field, this.labels, this.blend);
+    this.leaderName = !this.arrived || this.elapsed < 0.3 ? this.camera.mark(c, field, this.labels, this.blend) : null;
     this.onFrame?.();
     data.distance = String(Math.round(view));
     data.stage = String(this.stage + 1);

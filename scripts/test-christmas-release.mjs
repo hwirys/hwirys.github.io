@@ -9,6 +9,8 @@ import {
   prefix,
   archivePath,
   compareTree,
+  compareOriginals,
+  rawBase,
   compareSite,
   Modification,
   fingerprintFile,
@@ -108,6 +110,32 @@ test('each published commit is linked to the previous fingerprint and GitHub eve
   assert.throws(() => checkPushes(log, trail, events, { ...head, parents: [] }), Modification);
   events[0].timestamp = new Date(log[0].at + 1000).toISOString();
   assert.throws(() => checkPushes(log, trail, events, head), Modification);
+});
+test('GitHub original files are checked by SHA-256 during API rate limits', async () => {
+  const reads = [];
+  const direct = async (url) => {
+    assert.ok(url.startsWith(rawBase));
+    assert.equal(new URL(url).searchParams.get('edition'), String(body.edition));
+    const name = url.slice(rawBase.length).split('?')[0];
+    reads.push(name);
+    return readFile(name);
+  };
+  const expected = [fingerprintFile, ...body.files.filter((row) => row[3]).map((row) => row[0])];
+  assert.equal(await compareOriginals(body, bytes, direct), expected.length);
+  assert.deepEqual(reads.sort(), expected.sort());
+  const one = { ...body, files: body.files.filter((r) => r[0] === prefix + 'uniform.mjs') };
+  for (const key of [fingerprintFile, prefix + 'uniform.mjs']) {
+    await assert.rejects(
+      compareOriginals(one, bytes, async (url) => (url.includes(key) ? bytes.slice(1) : direct(url))),
+      Modification,
+    );
+  }
+  await assert.rejects(
+    compareOriginals(one, bytes, async () => {
+      throw Error('offline');
+    }),
+    (e) => !(e instanceof Modification),
+  );
 });
 test('eight digit calculator and independent Python give the same numbers, including leading zero groups', async () => {
   const values = [0n, 100000003n, 123400005n, (1n << 160n) - 1n, (1n << 256n) - 1n];

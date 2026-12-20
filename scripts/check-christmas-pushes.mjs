@@ -1,6 +1,7 @@
 // Relate each edition to GitHub's server-side event. The author's Git timestamp is not used.
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import {
   archivePath,
   checkHistory,
@@ -22,6 +23,11 @@ const published = building ? trail : trail.slice(0, -1);
 const old = published.filter((entry) => entry.body.repository === repository);
 const saved = [];
 async function get(url) {
+  if (process.argv.includes('--gh')) {
+    assert.ok(url.startsWith(gitAPI + '/'));
+    const endpoint = url.slice('https://api.github.com/'.length);
+    return JSON.parse(execFileSync('gh', ['api', endpoint], { maxBuffer: 8000000 }));
+  }
   const response = await fetch(url, {
     redirect: 'error',
     headers: { Accept: 'application/vnd.github+json' },

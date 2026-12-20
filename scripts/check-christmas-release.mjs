@@ -1,6 +1,7 @@
 // Run directly from the audit branch with Node 22+. The local manifest must agree with the live site.
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   archivePath,
@@ -18,6 +19,10 @@ import {
 const root = new URL('../', import.meta.url);
 const fromDisk = (path) => readFile(fileURLToPath(new URL(path, root)));
 const fetchFile = async (url) => {
+  if (process.argv.includes('--gh') && url.startsWith(treeURL + '&')) {
+    const endpoint = url.slice('https://api.github.com/'.length);
+    return execFileSync('gh', ['api', endpoint], { maxBuffer: 8000000 });
+  }
   const r = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(24000) });
   if (!r.ok) throw Error('HTTP ' + r.status + ' ' + url);
   return Buffer.from(await r.arrayBuffer());

@@ -128,5 +128,7 @@ export class Chase {
       c.fillText(name, dx + w / 2, dy + 17, w - 12);
     }
     c.restore();
+    // Only the shell that actually received a yellow ring may light up its owner's row.
+    return this.lock ? null : labels[focus.token];
   }
 }

@@ -251,6 +251,20 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
 }
+#camera-name.leader {
+  order: 1;
+  margin-left: 0;
+  font-size: 1.12em;
+  font-weight: 720;
+  color: #ffdf73;
+}
+#camera-name.leader + #follow-leader {
+  margin-left: auto;
+  opacity: 1;
+}
+#camera-name.leader + #follow-leader:before {
+  border-color: #ffdf73;
+}
 #follow-leader {
   font-weight: 540;
   min-height: 3.4cqw;
@@ -477,6 +491,9 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: left;
+}
+#pick-list button[aria-current='true'] strong {
+  box-shadow: inset 0 -0.22em #ffda61;
 }
 #pick-list span {
   font-weight: 570;

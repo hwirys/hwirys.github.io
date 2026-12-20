@@ -2,6 +2,7 @@ import {
   baseURL,
   checkHistory,
   compareSite,
+  compareOriginals,
   compareTree,
   archivePath,
   checkPushes,
@@ -22,7 +23,19 @@ const path = real ? new URL('/christmas/', location.href).href : baseURL;
 const statusKey = 'releaseState';
 const time = (ms) => new Date(ms + 32400000).toISOString().slice(0, 19).replace('T', ' ') + ' KST';
 const read = (buf) => JSON.parse(new TextDecoder().decode(buf));
+const rateKey = 'unnie.christmas.github.reset';
+class Limited extends Error {}
+let until = 0;
+function cooldown() {
+  try {
+    const saved = Number(localStorage.getItem(rateKey));
+    if (saved > until && saved <= Date.now() + 3600000) until = saved;
+  } catch {}
+  return Date.now() < until;
+}
 async function get(url, site = false) {
+  const github = url.startsWith(gitAPI + '/');
+  if (github && cooldown()) throw new Limited();
   const response = await request(url, {
     cache: 'no-store',
     credentials: 'omit',
@@ -30,6 +43,18 @@ async function get(url, site = false) {
     referrerPolicy: 'no-referrer',
     signal: AbortSignal.timeout(15000),
   });
+  if (
+    github &&
+    (response.status === 429 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0'))
+  ) {
+    const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
+    const retry = Number(response.headers.get('retry-after')) * 1000;
+    until = Math.min(Date.now() + 3600000, Math.max(reset || 0, Date.now() + (retry || 60000)));
+    try {
+      localStorage.setItem(rateKey, String(until));
+    } catch {}
+    throw new Limited();
+  }
   if (site && (response.status === 404 || response.status === 410)) throw new Modification('공개 파일 누락');
   if (!response.ok) throw Error('HTTP ' + response.status);
   return response.arrayBuffer();
@@ -54,7 +79,14 @@ async function newerPublication(listing, current) {
 
 async function githubVersion(trail, file) {
   const { body } = trail.at(-1);
-  const listing = read(await get(treeURL + '&edition=' + body.edition));
+  let listing;
+  try {
+    listing = read(await get(treeURL + '&edition=' + body.edition));
+  } catch (error) {
+    if (!(error instanceof Limited)) throw error;
+    const count = await compareOriginals(body, file, (url) => get(url, true));
+    return { count, originals: true };
+  }
   let tree;
   try {
     tree = await compareTree(listing, body, file);
@@ -161,6 +193,11 @@ export function update(state, message, info = {}) {
     item('code', latest.hash);
     if (tree) {
       item('p', 'GitHub의 파일 ' + tree.count + '개와 지문 일치');
+      if (tree.originals)
+        item(
+          'p',
+          'GitHub API 요청 한도에 도달해 원본을 직접 대조했습니다. 목록 밖의 파일과 최신 반영 시각은 확인되지 않았습니다.',
+        );
       item(
         'p',
         tree.pushed ? 'GitHub에 반영된 시각　' + time(tree.pushed) : 'GitHub 반영 시각은 아직 확인되지 않았습니다.',
@@ -230,14 +267,18 @@ export function verifyRelease() {
       }
       const pinned = remember(trail);
       prior = hash;
-      const status = body.repository ? 'match' : 'signed';
+      const status = info.tree?.originals ? 'files' : body.repository ? 'match' : 'signed';
       const result =
         '제' +
         trail.length +
         '판, 사이트 파일 ' +
         site.value +
         '개와 서명된 목록이 일치합니다. ' +
-        (info.tree ? 'GitHub 공개 소스도 일치합니다.' : 'GitHub 대조는 아직 시작하지 않았습니다.') +
+        (info.tree?.originals
+          ? 'GitHub 공개 원본 ' + info.tree.count + '개도 일치합니다. 추가 파일은 확인할 수 없습니다.'
+          : info.tree
+            ? 'GitHub 공개 소스도 일치합니다.'
+            : 'GitHub 대조는 아직 시작하지 않았습니다.') +
         (pinned ? '' : ' 이 기기에는 이전 지문을 보관할 수 없습니다.');
       update(status, result, info);
       return { status, hash, body, tree: info.tree };
@@ -257,7 +298,7 @@ export function verifyRelease() {
 }
 export async function requireCheckedVersion() {
   const check = await verifyRelease();
-  if (!['match'].includes(check.status)) throw Error(check.message || '공식 사이트의 파일 확인이 필요합니다.');
+  if (!['match', 'files'].includes(check.status)) throw Error(check.message || '공식 사이트의 파일 확인이 필요합니다.');
   return check;
 }
 if (!real && typeof document !== 'undefined') {

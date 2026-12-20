@@ -8,7 +8,9 @@ export function attachCamera(machine, current) {
   const board = machine.board;
   const list = $('pick-list');
   const follow = $('follow-leader');
+  const caption = $('camera-name');
   const rows = new Map();
+  let leading;
   let state, blocked, lastPool, lastTeam, lastSample, active, over;
 
   function hover(name) {
@@ -37,12 +39,20 @@ export function attachCamera(machine, current) {
     const disabled = shut || blocked;
     if (list.inert !== disabled) list.inert = disabled;
     if (follow.disabled !== disabled) follow.disabled = disabled;
-    follow.hidden = shut;
+    const leader = !pin && !board.arrived && (state === 'playing' || state === 'paused') ? board.leaderName : null;
+    const next = rows.get(leader);
+    if (leading !== next) {
+      leading?.removeAttribute('aria-current');
+      next?.setAttribute('aria-current', 'true');
+      leading = next;
+    }
+    follow.hidden = shut && !leader;
     if (follow.getAttribute('aria-pressed') !== String(!pin)) follow.setAttribute('aria-pressed', String(!pin));
-    const mode = pin ? '선두 따라가기' : '선두 따라가는 중';
+    const mode = pin ? '선두 따라가기' : leader ? '선두' : '선두 따라가는 중';
     if (follow.textContent !== mode) follow.textContent = mode;
-    const text = pin ?? '';
-    if ($('camera-name').textContent !== text) $('camera-name').textContent = text;
+    const text = pin ?? leader ?? '';
+    if (caption.textContent !== text) caption.textContent = text;
+    caption.classList.toggle('leader', !!leader);
   }
   function release() {
     if (!board.pinned || blocked) return;
