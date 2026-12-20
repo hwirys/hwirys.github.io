@@ -104,21 +104,36 @@ export async function compareTree(tree, body, file) {
   return { tree: tree.sha, count: tree.tree.filter((row) => row.type === 'blob').length };
 }
 
-export async function compareSite(body, get, lanes = 5) {
+// GitHub's public cache can briefly serve the preceding edition even with a distinct query parameter.
+// Only the authenticated predecessor qualifies. No result is accepted while any byte still differs.
+export async function previousEdition(trail, file, now = Date.now()) {
+  const age = now - trail.at(-1).issued;
+  if (age < -60000 || age > 600000 || trail.length < 2) return null;
+  const body = trail.at(-2).body;
+  const earlier = JSON.parse(new TextDecoder().decode(file)).slice(0, -1);
+  const manifest = encoder.encode(JSON.stringify(earlier) + '\n');
+  const digests = new Map(body.files.map(([key, sha]) => [key, sha]));
+  digests.set(fingerprintFile, await sum(manifest));
+  return { body, manifest, digests };
+}
+
+export async function compareSite(body, get, lanes = 5, prior = null) {
   const list = body.files.filter((row) => row[0].startsWith(prefix));
-  return compareFiles(list, (path) => get(sitePath(path)), '배포 파일', lanes);
+  return compareFiles(list, (path) => get(sitePath(path)), '배포 파일', lanes, prior);
 }
 
 // The public CDN is independent of this origin. Only listed paths can be checked without a Git tree.
 export const rawBase = 'https://raw.githubusercontent.com/' + repository + '/refs/heads/' + branch + '/';
-export async function compareOriginals(body, publication, get) {
+export async function compareOriginals(body, publication, get, prior = null) {
   const list = body.files.filter((row) => row[3]);
   list.unshift([fingerprintFile, await sum(publication)]);
-  const fetchPath = (name) => get(rawBase + name + '?edition=' + body.edition);
-  return compareFiles(list, fetchPath, 'GitHub 원본', 4);
+  const short = rawBase.replace('/refs/heads/', '/');
+  const fetchPath = (name, retry) => get((retry ? short : rawBase) + name + '?edition=' + body.edition);
+  return compareFiles(list, fetchPath, 'GitHub 원본', 4, prior);
 }
 
-async function compareFiles(list, get, label, lanes) {
+async function compareFiles(list, get, label, lanes, prior) {
+  let stale = false;
   let position = 0;
   const mismatch = [],
     missing = [];
@@ -127,8 +142,12 @@ async function compareFiles(list, get, label, lanes) {
       while (position < list.length) {
         const [path, digest] = list[position++];
         try {
-          const bytes = await get(path);
-          if ((await sum(bytes)) !== digest) mismatch.push(path.replace(prefix, ''));
+          let actual = await sum(await get(path));
+          const old = prior?.digests.get(path);
+          if (actual !== digest && actual === old) actual = await sum(await get(path, true));
+          if (actual === digest) continue;
+          if (actual === old) stale = true;
+          else mismatch.push(path.replace(prefix, ''));
         } catch (e) {
           if (e instanceof Modification) mismatch.push(path.replace(prefix, ''));
           else missing.push(path);
@@ -137,6 +156,7 @@ async function compareFiles(list, get, label, lanes) {
     }),
   );
   requireMatch(mismatch.length === 0, label + ' 차이 (' + mismatch.slice(0, 5).join(', ') + ')');
+  if (stale) throw Error(label + '에서 서명된 직전 판이 함께 전달됐습니다. 새 판 확인을 기다립니다.');
   if (missing.length) throw Error(label + ' 중 ' + missing.length + '개를 받지 못했습니다.');
   return list.length;
 }

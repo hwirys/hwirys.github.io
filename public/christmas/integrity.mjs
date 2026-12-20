@@ -3,6 +3,7 @@ import {
   checkHistory,
   compareSite,
   compareOriginals,
+  previousEdition,
   compareTree,
   archivePath,
   checkPushes,
@@ -77,20 +78,24 @@ async function newerPublication(listing, current) {
   }
 }
 
-async function githubVersion(trail, file) {
+async function githubVersion(trail, file, previous) {
   const { body } = trail.at(-1);
   let listing;
   try {
     listing = read(await get(treeURL + '&edition=' + body.edition));
   } catch (error) {
     if (!(error instanceof Limited)) throw error;
-    const count = await compareOriginals(body, file, (url) => get(url, true));
+    const count = await compareOriginals(body, file, (url) => get(url, true), previous);
     return { count, originals: true };
   }
   let tree;
   try {
     tree = await compareTree(listing, body, file);
   } catch (err) {
+    if (err instanceof Modification && previous) {
+      const old = await compareTree(listing, previous.body, previous.manifest).catch(() => null);
+      if (old) throw Error('GitHub가 서명된 직전 판을 반환했습니다. 새 판 확인을 기다립니다.');
+    }
     if (err instanceof Modification && (await newerPublication(listing, trail)))
       throw Error('서명된 다음 판을 배포하는 중입니다. 잠시 후 페이지를 새로고침하세요.');
     throw err;
@@ -255,8 +260,9 @@ export function verifyRelease() {
         if (name === archivePath) saved = bytes;
         return bytes;
       };
-      const githubCheck = body.repository ? githubVersion(trail, file) : Promise.resolve(null);
-      const [site, remote] = await Promise.allSettled([compareSite(body, load), githubCheck]);
+      const previous = await previousEdition(trail, file);
+      const githubCheck = body.repository ? githubVersion(trail, file, previous) : Promise.resolve(null);
+      const [site, remote] = await Promise.allSettled([compareSite(body, load, 5, previous), githubCheck]);
       for (const res of [site, remote])
         if (res.status === 'rejected' && res.reason instanceof Modification) throw res.reason;
       if (site.status === 'rejected') throw Error('배포 파일 검사 미완료. ' + site.reason.message);

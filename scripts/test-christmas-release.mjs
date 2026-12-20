@@ -10,6 +10,7 @@ import {
   archivePath,
   compareTree,
   compareOriginals,
+  previousEdition,
   rawBase,
   compareSite,
   Modification,
@@ -135,6 +136,38 @@ test('GitHub original files are checked by SHA-256 during API rate limits', asyn
       throw Error('offline');
     }),
     (e) => !(e instanceof Modification),
+  );
+});
+test('only an authenticated stale version is retried and its bytes never count as current', async () => {
+  const trail = await checkHistory(bundle);
+  const now = trail.at(-1).issued + 3000;
+  const prior = await previousEdition(trail, bytes, now);
+  assert.equal(await previousEdition(trail, bytes, now + 600000), null);
+  const current = { ...body, files: [] };
+  assert.equal(await sum(prior.manifest), prior.digests.get(fingerprintFile));
+  const read = [];
+  const count = await compareOriginals(
+    current,
+    bytes,
+    async (url) => {
+      read.push(url);
+      return read.length === 1 ? prior.manifest : bytes;
+    },
+    prior,
+  );
+  assert.equal(count, 1);
+  assert.notEqual(read[0], read[1]);
+  await assert.rejects(
+    compareOriginals(current, bytes, async () => prior.manifest, prior),
+    (e) => !(e instanceof Modification) && e.message.includes('직전 판'),
+  );
+  await assert.rejects(
+    compareOriginals(current, bytes, async () => prior.manifest),
+    Modification,
+  );
+  await assert.rejects(
+    compareOriginals(current, bytes, async () => prior.manifest.slice(1), prior),
+    Modification,
   );
 });
 test('eight digit calculator and independent Python give the same numbers, including leading zero groups', async () => {
